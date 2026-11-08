@@ -54,4 +54,4 @@ machine, both before and after.
   commercial licence from Artifex, or the full source must be published under the AGPL.
 * **Code signing:** no certificate or Trusted Signing account is configured, so the exe and any installer are **unsigned**.
 * **Installer:** built with Inno Setup 6.7.3 (`installer/PDF Text Editor.iss`). Its licence allows commercial use free of charge; the authors *request* that commercial users buy a licence (jrsoftware.org/isorder.php). Your call.
-* **Licence texts still missing:** full AGPL-3.0 text and the MuPDF third-party licences (download needs your OK).
+* **Licence texts:** added on 8 Nov (AGPL-3.0 from gnu.org; MuPDF and its bundled libraries and fonts from the MuPDF 1.28.5 source). Having the texts does not solve the AGPL obligation above.
