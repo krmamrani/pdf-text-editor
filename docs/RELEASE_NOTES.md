@@ -1,0 +1,48 @@
+# PDF Text Editor 1.1.0 beta 1 (1.1.0b1): release notes
+
+This is a **beta**. Keep a copy of important PDFs until you have used it for a
+while. The Windows build is **not code-signed**, so Windows SmartScreen will warn
+the first time it runs.
+
+## Your work is safer
+
+* **Saving can no longer damage a file.** The app writes to a temporary file in
+  the same folder, reads it back, checks the pages and text, and only then
+  replaces the original. If anything fails, the original is untouched and the
+  message says so.
+* **Crash recovery.** Unsaved changes are copied to the app's own data folder
+  20 seconds after you stop editing. After a crash or power cut the app offers
+  them back at the next start. Password-protected PDFs are never copied.
+* **Warnings before harm:** before saving over a file another program changed,
+  before the first change to a digitally signed PDF (the change breaks the
+  signature), and when a damaged PDF had to be repaired to open.
+* **Clear messages** for empty or non-PDF files, locked files, missing folders
+  and full disks.
+
+## Faster
+
+* Turning a page, zooming and editing no longer freeze the window for about
+  1.5 seconds. Page turns now take about 50 ms on text documents
+  (measurements in `docs/ISSUES.md`).
+* Undo steps are kept compressed, so long editing sessions use less memory.
+
+## New layout
+
+* Mode tabs along the top: **File, Edit, Annotate, Pages, Forms, Tools**
+  (Ctrl+1 to Ctrl+6). Each shows its tools in the side panel.
+* Light and dark themes (Tools → Theme…).
+
+## Support
+
+* **Tools → Export diagnostics…** saves a zip with the app's log files and basic
+  system facts for a support request. It never contains your documents, file
+  names or signature. Nothing is sent anywhere; you choose where the zip goes.
+* Logs record code locations and error types only, never document text or names.
+
+## Known limits
+
+* No printing yet, no comparing two PDFs, no creating new form fields, and no
+  certificate (digital ID) signatures.
+* Saving a very large document (500 pages) takes about 2 seconds, longer than
+  before, because each save is now verified.
+* See `docs/ISSUES.md` for the full list.
