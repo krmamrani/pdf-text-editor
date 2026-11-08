@@ -2061,7 +2061,8 @@ class PdfTextEngine:
         self._images: dict = {}
         self._drawings_cache: dict = {}
 
-    def _open(self, data: bytes) -> pymupdf.Document:
+    def _open(self, data: bytes, scan: bool = True) -> pymupdf.Document:
+        """scan=False for bytes this engine wrote itself (undo snapshots, save copies)."""
         if not data:
             raise EditError("This file is empty (0 bytes), so there is nothing to open.")
         if b"%PDF" not in data[:1024]:
@@ -2070,7 +2071,7 @@ class PdfTextEngine:
             doc = pymupdf.open("pdf", data)
             # MuPDF repairs a broken file only when it trips over the damage, so touch
             # every object once now (about 10 ms per 1000 objects, capped) to find out.
-            for x in range(1, min(doc.xref_length(), 20000)):
+            for x in range(1, min(doc.xref_length(), 20000) if scan else 1):
                 try:
                     doc.xref_get_key(x, "Type")
                 except Exception:
@@ -2121,7 +2122,7 @@ class PdfTextEngine:
         return self.doc.tobytes()
 
     def restore(self, data: bytes):
-        old, self.doc = self.doc, self._open(data)
+        old, self.doc = self.doc, self._open(data, scan=False)
         self.fonts.reset(self.doc)
         self.invalidate()
         try:
@@ -2148,14 +2149,14 @@ class PdfTextEngine:
         over `path` in one step. On any failure `path` keeps its old content and
         safeio.SaveError explains why."""
         from . import safeio
-        out = self._open(self.doc.tobytes())
+        out = self._open(self.doc.tobytes(), scan=False)
         try:
             if compact_fonts:
                 try:
                     out.subset_fonts()
                 except Exception:
                     out.close()
-                    out = self._open(self.doc.tobytes())
+                    out = self._open(self.doc.tobytes(), scan=False)
             try:
                 data = out.tobytes(garbage=4, deflate=True, **save_opts)
             except Exception as e:
