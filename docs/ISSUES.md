@@ -18,10 +18,24 @@ wrong result, **S3** slow or confusing, **S4** cosmetic.
 | R9 | S2 | Memory grew with every open and undo | The replaced document was never closed | `engine.restore` and `open_file` close the old document | `test_restore_closes_previous_document` |
 | R10 | S3 | No logs, so field crashes could not be diagnosed | The windowed exe throws stdout away | Rotating `logs/app.log` and `logs/crash.log` (native crashes through faulthandler) in the data folder. Only code locations and error types are logged, never file names or document text. | `test_log_file_has_no_document_names` |
 | R11 | S4 | Page images were tied to the first Tk window (broke in-process tests) | `PhotoImage` without `master` | `master=self.root` | whole safety suite |
-| R12 | S3 | Undo kept a full uncompressed copy of the document per step (cap 512 MB) | Raw `tobytes()` snapshots | Snapshots are zlib-compressed (level 1); cap lowered to 256 MB of compressed data | GUI suite (undo/redo in t_box, t_gui_tools) |
+| R12 | S3 | Undo kept a full uncompressed copy of the document per step (cap 512 MB) | Raw `tobytes()` snapshots | Snapshots are zlib-compressed (level 1) when a sample shows they shrink; scans are kept as is. 500-page text file: 4.6 MB → 1.1 MB per step | `test_undo_pack_roundtrip_text_and_incompressible`, t_box, t_gui_tools |
 | R13 | S3 | Undo and save re-ran the damage scan on the app's own clean bytes | `_open` always touched every object | `_open(data, scan=False)` for undo snapshots and save copies; files from disk are still scanned | `test_damaged_pdf_warns_on_open`, reliability suite |
 | R14 | S3 | No way to collect logs for support | — | Tools → Export diagnostics… (zip of logs and system facts; no documents or names) | `test_diagnostics_zip_has_logs_and_no_documents` |
 | R15 | S3 | Mode tabs did not match the planned structure (Convert, Review) | — | Tabs are now File, Edit, Annotate, Pages, Forms, Tools (Ctrl+1–6) | t_box, t_extras, t_gui_tools |
+
+## Measured (engine level, median of 5, this machine, 8 Nov 2026)
+
+| File | Step | Before this round | After |
+|---|---|---|---|
+| long500 (500 text pages) | full save | 1820 ms | 780–950 ms |
+| heavy_scans (scanned pages, 88 MB) | full save | 1400 ms | 1130–1220 ms |
+| heavy_scans | snapshot for undo | 1996 ms (compressing scans) | 447 ms |
+| heavy_scans | undo (restore) | 380 ms | 37 ms |
+| long500 | undo (restore) | over 390 ms (the damage scan alone took 390 ms) | 9–16 ms |
+
+UI-level timings for page turn, zoom and edit are in `bench/after_source.json`.
+Start-up time could not be compared: runs varied from 4.7 to 11.7 s on this
+machine, both before and after.
 
 ## Open
 

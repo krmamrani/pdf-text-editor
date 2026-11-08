@@ -103,12 +103,20 @@ UNDO_BYTES = 256 * 2**20      # total size of the (compressed) undo snapshots ke
 
 
 def pack(snapshot: bytes) -> bytes:
-    """Undo steps are kept compressed: PDF snapshots shrink a lot and level 1 is fast."""
-    return zlib.compress(snapshot, 1)
+    """Undo steps are kept compressed when that pays off. Text-heavy PDFs shrink
+    to about a quarter; scans (already-compressed images) do not shrink and would
+    only cost time, so a few samples decide first. The first byte says which."""
+    n = len(snapshot)
+    if n > 3 * 2**20:
+        step = 2**18
+        sample = b"".join(snapshot[o:o + step] for o in (0, n // 2, n - step))
+        if len(zlib.compress(sample, 1)) > 0.8 * len(sample):
+            return b"R" + snapshot
+    return b"Z" + zlib.compress(snapshot, 1)
 
 
 def unpack(packed: bytes) -> bytes:
-    return zlib.decompress(packed)
+    return zlib.decompress(packed[1:]) if packed[:1] == b"Z" else packed[1:]
 
 
 def resource_path(name: str) -> str:

@@ -215,6 +215,17 @@ def test_restore_closes_previous_document():
     assert old.is_closed, "undo/redo must release the document it replaces"
 
 
+def test_undo_pack_roundtrip_text_and_incompressible():
+    from pdf_text_editor.app import pack, unpack
+    text = PdfTextEngine(corpus("long500.pdf")).snapshot()
+    p = pack(text)
+    assert unpack(p) == text and len(p) < len(text) // 2, "text PDFs should be compressed"
+    noise = os.urandom(5 * 2**20)                     # like already-compressed scan images
+    p = pack(noise)
+    assert unpack(p) == noise and len(p) == len(noise) + 1, "incompressible data stored as is"
+    assert unpack(pack(b"%PDF-1.7 small")) == b"%PDF-1.7 small"
+
+
 def test_diagnostics_zip_has_logs_and_no_documents():
     import json
     import zipfile
