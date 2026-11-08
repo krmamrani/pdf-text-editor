@@ -42,7 +42,7 @@ machine, both before and after.
 | ID | Sev | Problem | Plan |
 |---|---|---|---|
 | O1 | S3 | Startup is slow. In-process profile (8 Nov): imports 0.63 s, building widgets 0.86 s (0.44 s of it is icons and rounded boxes drawn in Python), Tk's first layout and paint 2.7 s with about 200 ttk widgets | Build hidden modes and panel tabs on first use; cache drawn icons on disk |
-| O2 | S3 | Undo still copies the whole document per step; on a 500-page file each edit or undo takes over a second | Use MuPDF's journalling (undo inside the engine) |
+| O2 | S3 | Undo still copies the whole document per step (restore is now fast, see Measured, but every edit still serialises the whole file) | Use MuPDF's journalling (undo inside the engine) |
 | O3 | S3 | Pages are rendered on the UI thread; very large pages can stall it | Render in a worker, show a low-resolution preview first |
 | O4 | S3 | No printing | Add Print via the Windows shell, or render to the printer |
 | O5 | — | No compare, no form-field creation, no certificate signing (see COMPETITORS.md) | Product decision |
