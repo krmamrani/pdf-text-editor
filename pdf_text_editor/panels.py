@@ -398,7 +398,7 @@ class ToolPanels:
 
     def _fmt_enable(self, on: bool):
         for w in self._fmt_widgets():
-            w.state(["!disabled"] if on else ["disabled"])
+            ui.set_enabled(w, on)
         self.fmt_color_btn.configure(state="normal" if on else "disabled")
 
     def _fmt_set_swatch(self):
@@ -656,7 +656,7 @@ class ToolPanels:
                 w, h = pix.width, pix.height
                 for edge in ((0, 0, w, 1), (0, h - 1, w, h), (0, 0, 1, h), (w - 1, 0, w, h)):
                     pix.set_rect(pymupdf.IRect(edge), (150, 150, 150))   # a frame, so white pages show
-                photo = tk.PhotoImage(data=pix.tobytes("ppm"))
+                photo = tk.PhotoImage(master=self.root, data=pix.tobytes("ppm"))
             except Exception:
                 photo = None
             self._thumbs[pno] = (self.version, photo)
@@ -935,7 +935,7 @@ class ToolPanels:
     def _comment_buttons(self):
         on = bool(self.engine and self.annot_tree.selection())
         for b in (self.b_comment_edit, self.b_comment_delete):
-            b.state(["!disabled"] if on else ["disabled"])
+            ui.set_enabled(b, on)
 
     def _selected_annot(self):
         sel = self.annot_tree.selection()
@@ -1119,7 +1119,7 @@ class ToolPanels:
                 pix = pymupdf.Pixmap(sig["png"])
                 k = min((W - 2 * m) / pix.width, (H - 2 * m) / pix.height, 1.0)
                 small = pymupdf.Pixmap(pix, max(1, int(pix.width * k)), max(1, int(pix.height * k)), None)
-                self._sig_photo = tk.PhotoImage(data=small.tobytes("png"))
+                self._sig_photo = tk.PhotoImage(master=self.root, data=small.tobytes("png"))
                 v.create_image(W / 2, H / 2, image=self._sig_photo)
             except Exception:
                 v.create_text(W / 2, H / 2, text="Picture signature", fill="#5f6368")
@@ -1351,7 +1351,7 @@ class ToolPanels:
             try:
                 pix = pymupdf.Pixmap(sig["png"])     # the page is shown upright, so is the picture
                 small = pymupdf.Pixmap(pix, W, H, None) if (W, H) != (pix.width, pix.height) else pix
-                self._ghost_photo = tk.PhotoImage(data=small.tobytes("png"))
+                self._ghost_photo = tk.PhotoImage(master=self.root, data=small.tobytes("png"))
                 c.create_image(x0, y0, image=self._ghost_photo, anchor="nw", tags="ghost")
             except Exception:
                 pass
@@ -1982,5 +1982,5 @@ class ToolPanels:
         widgets = [*self.page_btns, *self.comment_btns, self.b_sign, self.b_date, *self.mark_btns,
                    *getattr(self, "object_btns", [])]
         for w in widgets:
-            w.state(["!disabled"] if has else ["disabled"])
+            ui.set_enabled(w, has)
         self._comment_buttons()

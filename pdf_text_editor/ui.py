@@ -505,3 +505,11 @@ class Tooltip:
 def tip(widget, text):
     Tooltip(widget, text)
     return widget
+
+
+def set_enabled(widget, on: bool) -> None:
+    """Enable or disable a ttk widget, only when that changes anything.
+    (Setting the same state again still makes Tk redraw and re-measure the
+    widget, which cost about 10 ms per button and over a second per page turn.)"""
+    if widget.instate(["disabled"]) == bool(on):
+        widget.state(["!disabled"] if on else ["disabled"])
