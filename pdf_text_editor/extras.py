@@ -98,6 +98,8 @@ class ExtraTools:
         self.extra_btns.append(b("review", "Document properties…", I.INFO, self.properties_dialog))
         self._side_group("review", "View")
         self.b_theme = b("review", "Theme…", I.THEME, self.theme_dialog)
+        self._side_group("review", "Help")
+        self.b_diag = b("review", "Export diagnostics…", I.EXPORT, self.export_diagnostics)
 
     # ------------------------------------------------------------------
     # Theme: the window's look, used from the next start
@@ -445,6 +447,23 @@ class ExtraTools:
     # Review
     # ------------------------------------------------------------------
     FIELDS = (("title", "Title"), ("author", "Author"), ("subject", "Subject"), ("keywords", "Keywords"))
+
+    def export_diagnostics(self):
+        """Save logs and system facts (no documents, no file names) as a zip."""
+        from . import __version__, diagnostics
+        dest = filedialog.asksaveasfilename(
+            parent=self.root, title="Export diagnostics", defaultextension=".zip",
+            initialfile="PDF Text Editor diagnostics.zip", filetypes=[("Zip file", "*.zip")])
+        if not dest:
+            return
+        try:
+            diagnostics.export(dest, data_dir(), "PDF Text Editor", __version__)
+        except OSError as e:
+            messagebox.showerror("Export diagnostics", f"Could not write the file: {e.strerror or e}", parent=self.root)
+            return
+        messagebox.showinfo("Export diagnostics",
+                            "Saved. The file holds the app's log files and basic facts about this computer. "
+                            "It holds no documents or file names. Nothing was sent anywhere.", parent=self.root)
 
     def properties_dialog(self):
         """Show the file's facts and change its title, author, subject and keywords."""

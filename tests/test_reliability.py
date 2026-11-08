@@ -215,6 +215,25 @@ def test_restore_closes_previous_document():
     assert old.is_closed, "undo/redo must release the document it replaces"
 
 
+def test_diagnostics_zip_has_logs_and_no_documents():
+    import json
+    import zipfile
+    from pdf_text_editor import diagnostics
+    data = tempfile.mkdtemp()
+    os.makedirs(os.path.join(data, "logs"))
+    os.makedirs(os.path.join(data, "recovery"))
+    open(os.path.join(data, "logs", "app.log"), "w").write("start\n")
+    open(os.path.join(data, "recovery", "1-a.pdf"), "wb").write(corpus("text20.pdf"))
+    dest = os.path.join(tempfile.mkdtemp(), "diag.zip")
+    diagnostics.export(dest, data, "PDF Text Editor", "1.0.0")
+    with zipfile.ZipFile(dest) as z:
+        names = z.namelist()
+        assert "logs/app.log" in names and "system.json" in names
+        assert not any(n.lower().endswith(".pdf") for n in names)
+        assert json.loads(z.read("system.json"))["version"] == "1.0.0"
+    assert not os.path.exists(dest + ".part")
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
