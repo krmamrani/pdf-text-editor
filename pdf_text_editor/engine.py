@@ -2062,21 +2062,72 @@ class PdfTextEngine:
         self._drawings_cache: dict = {}
 
     def _open(self, data: bytes) -> pymupdf.Document:
-        doc = pymupdf.open("pdf", data)
+        if not data:
+            raise EditError("This file is empty (0 bytes), so there is nothing to open.")
+        if b"%PDF" not in data[:1024]:
+            raise EditError("This file is not a PDF (it does not start like one).")
+        try:
+            doc = pymupdf.open("pdf", data)
+            # MuPDF repairs a broken file only when it trips over the damage, so touch
+            # every object once now (about 10 ms per 1000 objects, capped) to find out.
+            for x in range(1, min(doc.xref_length(), 20000)):
+                try:
+                    doc.xref_get_key(x, "Type")
+                except Exception:
+                    pass
+        except Exception as e:
+            raise EditError(f"This PDF is too damaged to open.\n\nDetails: {e}") from e
         if doc.needs_pass and not doc.authenticate(self.password or ""):
+            doc.close()
             raise EditError("Wrong password.")
         if not doc.is_pdf:
+            doc.close()
             raise EditError("Not a PDF file.")
+        if doc.page_count < 1:
+            doc.close()
+            raise EditError("This PDF has no pages that can be read. It may be badly damaged.")
         return doc
+
+    @property
+    def repaired(self) -> bool:
+        """MuPDF had to rebuild a damaged file: some content may be missing."""
+        try:
+            return bool(self.doc.is_repaired)
+        except Exception:
+            return False
+
+    def close(self):
+        """Release the document (the engine is unusable afterwards)."""
+        try:
+            self.doc.close()
+        except Exception:
+            pass
+
+    def signatures(self) -> list:
+        """Names of signature fields that hold a signature (editing breaks those)."""
+        names = []
+        try:
+            for page in self.doc:
+                for w in page.widgets(types=[pymupdf.PDF_WIDGET_TYPE_SIGNATURE]) or []:
+                    kind, val = self.doc.xref_get_key(w.xref, "V")
+                    if kind not in ("null", None) and val not in ("null", ""):
+                        names.append(w.field_name or "Signature")
+        except Exception:
+            pass
+        return names
 
     # ---- document state -------------------------------------------------
     def snapshot(self) -> bytes:
         return self.doc.tobytes()
 
     def restore(self, data: bytes):
-        self.doc = self._open(data)
+        old, self.doc = self.doc, self._open(data)
         self.fonts.reset(self.doc)
         self.invalidate()
+        try:
+            old.close()     # release the replaced document's native memory now
+        except Exception:
+            pass
 
     def invalidate(self, pno: int | None = None):
         """Forget what was read from a page (or from all pages), after the
@@ -2089,18 +2140,49 @@ class PdfTextEngine:
             else:
                 cache.pop(pno, None)
 
-    def save(self, path: str, compact_fonts: bool = True, **save_opts):
-        """Write the PDF; `save_opts` go to PyMuPDF (a password, for example)."""
+    def save(self, path: str, compact_fonts: bool = True, verify_hook=None, **save_opts):
+        """Write the PDF safely; `save_opts` go to PyMuPDF (a password, for example).
+
+        The new file is built in memory, checked by opening it again, written to
+        a temporary file next to `path`, flushed, read back and only then moved
+        over `path` in one step. On any failure `path` keeps its old content and
+        safeio.SaveError explains why."""
+        from . import safeio
         out = self._open(self.doc.tobytes())
-        if compact_fonts:
+        try:
+            if compact_fonts:
+                try:
+                    out.subset_fonts()
+                except Exception:
+                    out.close()
+                    out = self._open(self.doc.tobytes())
             try:
-                out.subset_fonts()
-            except Exception:
-                out = self._open(self.doc.tobytes())
-        tmp = path + ".tmp-save"
-        out.save(tmp, garbage=4, deflate=True, **save_opts)
-        out.close()
-        os.replace(tmp, path)
+                data = out.tobytes(garbage=4, deflate=True, **save_opts)
+            except Exception as e:
+                raise safeio.SaveError(f"The PDF could not be written: {e}") from e
+        finally:
+            out.close()
+        pages = self.page_count
+        password = save_opts.get("user_pw") or save_opts.get("owner_pw")
+
+        def verify(written: bytes):
+            try:
+                check = pymupdf.open("pdf", written)
+                try:
+                    if check.needs_pass and not check.authenticate(password or ""):
+                        raise ValueError("cannot open with the new password")
+                    if check.page_count != pages:
+                        raise ValueError(f"{check.page_count} pages instead of {pages}")
+                    check[0].get_text("text")
+                    check[pages - 1].get_text("text")
+                finally:
+                    check.close()
+            except Exception as e:
+                raise safeio.SaveError("The new copy failed its check after writing, so the file on disk "
+                                       f"was left as it was. ({e})") from e
+            if verify_hook:
+                verify_hook(written)
+        safeio.atomic_write(path, data, verify=verify)
 
     @property
     def page_count(self) -> int:
