@@ -10,11 +10,15 @@ edited the same way.
 from __future__ import annotations
 
 import ctypes
+import faulthandler
+import logging
+import logging.handlers
 import math
 import os
 import re
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import tkinter as tk
@@ -24,12 +28,68 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import pymupdf
 
-from . import native_edit, scan, ui
+from . import __version__, native_edit, safeio, scan, ui
 from .extras import ExtraTools
 from .engine import EditError, Line, PdfTextEngine, is_rtl_char, normalize
-from .panels import ToolPanels
+from .panels import ToolPanels, data_dir
 
 APP_NAME = "PDF Text Editor"
+RECOVERY_DELAY_MS = 20_000    # write a recovery copy this long after the last change
+
+log = logging.getLogger("pdf_text_editor")
+
+
+def log_exception(what: str, exc, value, tb):
+    """Log where an error happened and its type. The message is left out on
+    purpose: it can contain file names or document text."""
+    frames = "".join(traceback.format_tb(tb)) if tb else ""
+    log.error("%s: %s\n%s", what, getattr(exc, "__name__", exc), frames)
+
+
+def setup_logging():
+    """Local log files under the data folder: app.log (rotated) and crash.log
+    (Python-level and native crashes). Nothing is sent anywhere."""
+    try:
+        folder = os.path.join(data_dir(), "logs")
+        os.makedirs(folder, exist_ok=True)
+        handler = logging.handlers.RotatingFileHandler(os.path.join(folder, "app.log"), maxBytes=1_000_000,
+                                                       backupCount=3, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        log.addHandler(handler)
+        log.setLevel(logging.INFO)
+        crash = open(os.path.join(folder, "crash.log"), "a", encoding="utf-8")
+        faulthandler.enable(crash)
+
+        def hook(exc, value, tb):
+            log_exception("unhandled error", exc, value, tb)
+            sys.__excepthook__(exc, value, tb)
+        sys.excepthook = hook
+        threading.excepthook = lambda a: log_exception(f"error in thread {a.thread.name if a.thread else ''}",
+                                                       a.exc_type, a.exc_value, a.exc_traceback)
+        log.info("start %s %s; Python %s; PyMuPDF %s; Windows %s", APP_NAME, __version__,
+                 sys.version.split()[0], pymupdf.VersionBind, sys.getwindowsversion().build
+                 if hasattr(sys, "getwindowsversion") else "-")
+    except Exception:
+        pass
+
+
+def bench_mark(name: str, root=None):
+    """Timing hook for the benchmark (only when PDF_TEXT_EDITOR_BENCH names a file):
+    writes when a stage became visible; "page" also closes the window."""
+    out = os.environ.get("PDF_TEXT_EDITOR_BENCH")
+    if not out:
+        return
+
+    def write():
+        with open(out, "a", encoding="utf-8") as fh:
+            fh.write(f"{name} {time.time():.4f}\n")
+        if name == "page" and root is not None and os.environ.get("PDF_TEXT_EDITOR_BENCH_QUIT"):
+            root.after(10, root.destroy)
+    if root is None:
+        write()
+    else:
+        root.update_idletasks()
+        root.after_idle(write)
 MARGIN = 18
 VIEW_BG = ui.CANVAS
 HOVER = ui.ACCENT
@@ -79,6 +139,13 @@ class App(ToolPanels, ExtraTools):
         self.hover_line = None
         self.editor: InlineEditor | None = None
         self._resize_job = None
+        self._stamp = None                  # how save_path looked on disk after our last write
+        self._signed: list = []             # signature fields with a signature in the open PDF
+        self._signed_ok = False             # the user agreed to edit the signed PDF anyway
+        self._recovery = safeio.Recovery(data_dir())
+        self._rec_job = None
+        self._rec_lock = threading.Lock()
+        self._rec_gen = 0                   # bumps whenever older recovery writes become stale
         self._preview_job = None
         self._ocr_offered: set = set()      # scanned pages already offered for recognition
         self.add_var = tk.BooleanVar(value=False)   # "Add text" mode: a click writes new text
@@ -90,8 +157,7 @@ class App(ToolPanels, ExtraTools):
         self.update_title()
         self.update_controls()
         self.set_status("Open a PDF file to start (Ctrl+O).")
-        if path:
-            root.after(100, lambda: self.open_file(path))
+        root.after(100, lambda: self._startup(path))
 
     def px(self, n: float) -> int:
         """Convert 96-DPI design pixels to screen pixels."""
@@ -575,7 +641,7 @@ class App(ToolPanels, ExtraTools):
         has = self.engine is not None
 
         def enable(widget, on):
-            widget.state(["!disabled"] if on else ["disabled"])
+            ui.set_enabled(widget, on)
 
         for w in (self.b_save, self.b_save_as, self.b_zoom_in, self.b_zoom_out, self.b_fit, self.page_entry,
                   self.b_find, self.b_replace, self.b_replace_all, self.b_ocr, self.b_add, self.b_fit_page,
@@ -607,15 +673,44 @@ class App(ToolPanels, ExtraTools):
         if path:
             self.open_file(path)
 
-    def open_file(self, path: str):
+    def _startup(self, path):
+        if not self._offer_recovery() and path:
+            self.open_file(path)
+
+    def _offer_recovery(self) -> bool:
+        """After a crash: offer the unsaved work left by windows that did not close."""
+        try:
+            found = safeio.Recovery.orphans(data_dir())
+        except Exception:
+            log_exception("recovery scan failed", *sys.exc_info())
+            return False
+        for entry in found:
+            when = time.strftime("%d %b %Y at %H:%M", time.localtime(entry.get("time", 0)))
+            name = entry.get("name") or "Untitled.pdf"
+            answer = messagebox.askyesnocancel(
+                APP_NAME, f"{APP_NAME} closed unexpectedly while “{name}” had unsaved changes. "
+                f"A recovery copy was kept ({when}).\n\n"
+                "Yes: open the recovered changes (you then choose where to save them)\n"
+                "No: delete the recovery copy\n"
+                "Cancel: ask again next time", parent=self.root)
+            if answer is None:
+                continue
+            if answer is False:
+                safeio.Recovery.discard(entry)
+                continue
+            if self.open_file(entry["pdf_path"], _recovered=entry):
+                return True
+        return False
+
+    def open_file(self, path: str, _recovered: dict | None = None) -> bool:
         if not self.confirm_discard():
-            return
+            return False
         try:
             with open(path, "rb") as fh:
                 data = fh.read()
         except OSError as e:
             messagebox.showerror(APP_NAME, f"Could not read the file:\n{e}", parent=self.root)
-            return
+            return False
         password, prompt = None, "This PDF is password protected.\nEnter the password to open it:"
         while True:
             try:
@@ -624,16 +719,22 @@ class App(ToolPanels, ExtraTools):
             except EditError as e:
                 if "password" not in str(e).lower():
                     messagebox.showerror(APP_NAME, str(e), parent=self.root)
-                    return
+                    return False
                 password = simpledialog.askstring(APP_NAME, prompt, show="•", parent=self.root)
                 if password is None:
-                    return
+                    return False
                 prompt = "Wrong password. Try again:"
             except Exception as e:
+                log_exception("open failed", *sys.exc_info())
                 messagebox.showerror(APP_NAME, f"This file could not be opened as a PDF.\n\n{e}", parent=self.root)
-                return
+                return False
         self._close_editor()
-        self.engine = engine
+        old, self.engine = self.engine, engine
+        if old is not None:
+            old.close()             # release the previous document's memory now
+        self._clear_recovery()
+        self._signed, self._signed_ok = engine.signatures(), False
+        self._stamp = None
         self.path, self.save_path = os.path.abspath(path), None
         self.pno, self.fit_width = 0, True
         self.undo_stack.clear()
@@ -648,10 +749,32 @@ class App(ToolPanels, ExtraTools):
         self.render()
         self.canvas.yview_moveto(0)
         n = engine.page_count
+        if _recovered:
+            # show it under its old name, unsaved: the first save asks where to write it
+            self.path = _recovered.get("path") or os.path.join(os.path.expanduser("~"),
+                                                              _recovered.get("name") or "Recovered.pdf")
+            self.version = self._last_version = 1
+            self.update_title()
+            self._write_recovery()          # this window's own copy, then drop the old one
+            safeio.Recovery.discard(_recovered)
+            self.set_status(f"Recovered the unsaved changes to {self.display_name()}. "
+                            "Save them to keep them (the original file was not changed).")
+            log.info("recovered a document after a crash")
+            return True
         self.set_status(f"Opened {os.path.basename(path)} ({n} page{'s' if n != 1 else ''}). "
                         "Click any text to edit it, or use Find & Replace.")
         self._remember_recent(self.path)
+        bench_mark("page", self.root)
+        if engine.repaired:
+            messagebox.showwarning(APP_NAME, "This PDF is damaged. It was repaired so it could be opened, "
+                                   "but some text, images or pages may be missing or wrong.\n\n"
+                                   "Check it before you rely on it. Your original file is not changed "
+                                   "unless you save over it.", parent=self.root)
+        elif self._signed:
+            self.set_status(self.status.cget("text") + "   This PDF is digitally signed: "
+                            "editing it will break the signature.")
         self._offer_recognition()
+        return True
 
     def save(self) -> bool:
         if not self.engine:
@@ -681,20 +804,31 @@ class App(ToolPanels, ExtraTools):
         return False
 
     def _write(self, path: str) -> bool:
+        same = self.save_path and os.path.normcase(os.path.abspath(path)) == os.path.normcase(self.save_path)
+        if same and self._stamp is not None and safeio.stamp(path) != self._stamp:
+            if not messagebox.askyesno(APP_NAME, f"“{os.path.basename(path)}” was changed by another program "
+                                       "after you last saved it here.\n\nReplace it with your version? "
+                                       "(No keeps the other version; you can use Save As instead.)",
+                                       icon="warning", parent=self.root):
+                self.set_status("Not saved: the file on disk was left as the other program wrote it.")
+                return False
         self._busy(True)
         try:
             self.engine.save(path)
-        except PermissionError:
+        except safeio.SaveError as e:
             self._busy(False)
-            messagebox.showerror(APP_NAME, f"Could not save “{os.path.basename(path)}”.\n\n"
-                                 "The file may be open in another program. Close it there, "
-                                 "or save under a different name.", parent=self.root)
+            log.warning("save failed: %s", type(e.__cause__ or e).__name__)
+            messagebox.showerror(APP_NAME, f"{e}\n\nNothing on disk was changed.", parent=self.root)
             return False
         except Exception as e:
             self._busy(False)
-            messagebox.showerror(APP_NAME, f"Could not save the file:\n{e}", parent=self.root)
+            log_exception("save failed", *sys.exc_info())
+            messagebox.showerror(APP_NAME, f"Could not save the file. Nothing on disk was changed.\n\n{e}",
+                                 parent=self.root)
             return False
         self._busy(False)
+        self._stamp = safeio.stamp(path)
+        self._clear_recovery()
         self.saved_version = self.version
         self.update_title()
         note = " The copy has no password." if self.engine.password else ""
@@ -713,7 +847,54 @@ class App(ToolPanels, ExtraTools):
 
     def on_close(self):
         if self.confirm_discard():
+            self._clear_recovery()
+            if self.engine:
+                self.engine.close()
+            log.info("closed normally")
             self.root.destroy()
+
+    # ------------------------------------------------------------------
+    # Recovery copies (unsaved work survives a crash or power cut)
+    # ------------------------------------------------------------------
+    def _schedule_recovery(self):
+        if self._rec_job:
+            self.root.after_cancel(self._rec_job)
+        self._rec_job = self.root.after(RECOVERY_DELAY_MS, self._write_recovery)
+
+    def _write_recovery(self):
+        """Copy the unsaved document to the data folder, writing in the background."""
+        self._rec_job = None
+        if not self.engine or not self.dirty:
+            self._clear_recovery()
+            return
+        if self.engine.password:
+            return      # never leave an unprotected copy of a password-protected PDF on disk
+        try:
+            data = self.engine.snapshot()
+        except Exception:
+            log_exception("recovery snapshot failed", *sys.exc_info())
+            return
+        self._rec_gen += 1
+        gen = self._rec_gen
+        meta = {"path": self.save_path or self.path, "name": self.display_name()}
+
+        def work():
+            with self._rec_lock:
+                if gen != self._rec_gen:
+                    return              # saved or closed meanwhile
+                try:
+                    self._recovery.write(data, meta)
+                except Exception as e:
+                    log.warning("recovery copy failed: %s", type(e).__name__)
+        threading.Thread(target=work, name="recovery", daemon=True).start()
+
+    def _clear_recovery(self):
+        if self._rec_job:
+            self.root.after_cancel(self._rec_job)
+            self._rec_job = None
+        self._rec_gen += 1
+        with self._rec_lock:
+            self._recovery.clear()
 
     # ------------------------------------------------------------------
     # Page view
@@ -745,7 +926,7 @@ class App(ToolPanels, ExtraTools):
             self.zoom *= (MAX_PIXELS / area) ** 0.5
         s = self.scale
         pix = page.get_pixmap(matrix=pymupdf.Matrix(s, s), alpha=False)
-        self.photo = tk.PhotoImage(data=pix.tobytes("ppm"))
+        self.photo = tk.PhotoImage(master=self.root, data=pix.tobytes("ppm"))
         self.mat = page.rotation_matrix * pymupdf.Matrix(s, s)
         self.ox = max(MARGIN, (cw - pix.width) // 2)
         self.oy = max(MARGIN, (ch - pix.height) // 2)
@@ -1171,6 +1352,16 @@ class App(ToolPanels, ExtraTools):
     # Changes and undo
     # ------------------------------------------------------------------
     def apply_change(self, action, describe):
+        if self._signed and not self._signed_ok:
+            names = ", ".join(dict.fromkeys(self._signed))
+            if not messagebox.askyesno(APP_NAME, f"This PDF is digitally signed ({names}).\n\n"
+                                       "Any change will invalidate the signature, and PDF readers will "
+                                       "show it as broken or altered. Edit it anyway?\n\n"
+                                       "Your original file stays as it is: the edited copy is saved "
+                                       "under a new name.", icon="warning", parent=self.root):
+                self.set_status("Nothing changed: the signed PDF was left as it is.")
+                return None
+            self._signed_ok = True
         snap = self.engine.snapshot()
         self._busy(True)
         try:
@@ -1182,6 +1373,7 @@ class App(ToolPanels, ExtraTools):
                 message = str(e)
             else:
                 traceback.print_exc()
+                log_exception("edit failed", *sys.exc_info())
                 message = f"Something went wrong, nothing was changed.\n\n{type(e).__name__}: {e}"
             messagebox.showerror(APP_NAME, message, parent=self.root)
             self.render()
@@ -1213,6 +1405,7 @@ class App(ToolPanels, ExtraTools):
         self.canvas.xview_moveto(fx)
         self.canvas.yview_moveto(fy)
         self.update_title()
+        self._schedule_recovery()
 
     def undo(self):
         self._flush_ink()
@@ -1706,6 +1899,7 @@ def main(argv=None):
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PdfTextEditor.App.1")
     except Exception:
         pass
+    setup_logging()
     root = tk.Tk()
     root.title(APP_NAME)
     icon = resource_path("icon.ico")
@@ -1717,6 +1911,7 @@ def main(argv=None):
 
     def report_error(exc, value, tb):
         traceback.print_exception(exc, value, tb)
+        log_exception("unhandled UI error", exc, value, tb)
         messagebox.showerror(APP_NAME, f"Unexpected error:\n{exc.__name__}: {value}", parent=root)
 
     root.report_callback_exception = report_error
@@ -1732,6 +1927,9 @@ def main(argv=None):
     if w < min(need, sw - 40):
         w = min(need, sw - 40)
         root.geometry(f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 3)}")
+    bench_mark("shell", root)
+    if not path and os.environ.get("PDF_TEXT_EDITOR_BENCH_QUIT"):
+        root.after(200, root.destroy)
     root.mainloop()
 
 
