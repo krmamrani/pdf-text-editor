@@ -1,0 +1,280 @@
+{
+ "machine": {
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) i5-10310U CPU @ 1.70GHz",
+  "cores": 8,
+  "ram_gb": 15.7,
+  "python": "3.14.10",
+  "pymupdf": "2.0"
+ },
+ "date": "2026-11-08 12:33",
+ "build": "source (python run_editor.py)",
+ "startup": {
+  "no_file": {
+   "shell": {
+    "median_ms": 6604.7,
+    "p95_ms": 9048.3,
+    "n": 7
+   },
+   "first_page": null
+  },
+  "text20": {
+   "shell": {
+    "median_ms": 11741.9,
+    "p95_ms": 14816.4,
+    "n": 7
+   },
+   "first_page": {
+    "median_ms": 17663.9,
+    "p95_ms": 22488.2,
+    "n": 7
+   }
+  },
+  "long500": {
+   "shell": {
+    "median_ms": 4715.6,
+    "p95_ms": 4997.2,
+    "n": 7
+   },
+   "first_page": {
+    "median_ms": 7513.7,
+    "p95_ms": 7849.6,
+    "n": 7
+   }
+  },
+  "heavy_scans": {
+   "shell": {
+    "median_ms": 4954.5,
+    "p95_ms": 5443.9,
+    "n": 7
+   },
+   "first_page": {
+    "median_ms": 7775.8,
+    "p95_ms": 8210.7,
+    "n": 7
+   }
+  }
+ },
+ "ops": {
+  "text20": {
+   "open_and_first_page_ms": 1564.4,
+   "page_change": {
+    "median_ms": 1564.2,
+    "p95_ms": 1605.3,
+    "n": 15
+   },
+   "zoom_step": {
+    "median_ms": 1558.0,
+    "p95_ms": 1699.9,
+    "n": 12
+   },
+   "search_all_pages": {
+    "median_ms": 41.4,
+    "p95_ms": 301.0,
+    "n": 3
+   },
+   "edit": {
+    "median_ms": 1652.2,
+    "p95_ms": 1730.9,
+    "n": 4
+   },
+   "undo": {
+    "median_ms": 0.0,
+    "p95_ms": 1477.5,
+    "n": 4
+   },
+   "save": {
+    "median_ms": 49.5,
+    "p95_ms": 63.2,
+    "n": 3
+   },
+   "rss_mb_after": 182.0
+  },
+  "long500": {
+   "open_and_first_page_ms": 1605.2,
+   "page_change": {
+    "median_ms": 1604.2,
+    "p95_ms": 1725.9,
+    "n": 15
+   },
+   "zoom_step": {
+    "median_ms": 1550.9,
+    "p95_ms": 1717.6,
+    "n": 12
+   },
+   "search_all_pages": {
+    "median_ms": 1079.3,
+    "p95_ms": 10491.0,
+    "n": 3
+   },
+   "edit": {
+    "median_ms": 2097.5,
+    "p95_ms": 2533.1,
+    "n": 4
+   },
+   "undo": {
+    "median_ms": 0.0,
+    "p95_ms": 2283.5,
+    "n": 4
+   },
+   "save": {
+    "median_ms": 918.3,
+    "p95_ms": 928.9,
+    "n": 3
+   },
+   "rss_mb_after": 342.0
+  },
+  "multilingual": {
+   "open_and_first_page_ms": 1500.0,
+   "page_change": {
+    "median_ms": 1475.1,
+    "p95_ms": 1574.5,
+    "n": 2
+   },
+   "zoom_step": {
+    "median_ms": 1552.9,
+    "p95_ms": 1722.3,
+    "n": 12
+   },
+   "search_all_pages": {
+    "median_ms": 1.3,
+    "p95_ms": 19.3,
+    "n": 3
+   },
+   "edit": {
+    "median_ms": 1665.4,
+    "p95_ms": 1762.5,
+    "n": 4
+   },
+   "undo": {
+    "median_ms": 0.0,
+    "p95_ms": 1539.2,
+    "n": 4
+   },
+   "save": {
+    "median_ms": 23.1,
+    "p95_ms": 26.3,
+    "n": 3
+   },
+   "rss_mb_after": 213.0
+  },
+  "heavy_scans": {
+   "open_and_first_page_ms": 1733.4,
+   "page_change": {
+    "median_ms": 1798.8,
+    "p95_ms": 1993.1,
+    "n": 15
+   },
+   "zoom_step": {
+    "median_ms": 1574.1,
+    "p95_ms": 1925.1,
+    "n": 12
+   },
+   "search_all_pages": {
+    "median_ms": 2.0,
+    "p95_ms": 17.8,
+    "n": 3
+   },
+   "edit": {
+    "median_ms": 1911.0,
+    "p95_ms": 2164.3,
+    "n": 4
+   },
+   "undo": {
+    "median_ms": 0.0,
+    "p95_ms": 2135.1,
+    "n": 4
+   },
+   "save": {
+    "median_ms": 540.0,
+    "p95_ms": 666.4,
+    "n": 3
+   },
+   "rss_mb_after": 525.0
+  },
+  "scan_hires": {
+   "open_and_first_page_ms": 1461.7,
+   "page_change": {
+    "median_ms": 1540.4,
+    "p95_ms": 1643.0,
+    "n": 15
+   },
+   "zoom_step": {
+    "median_ms": 1517.5,
+    "p95_ms": 1881.9,
+    "n": 12
+   },
+   "search_all_pages": {
+    "median_ms": 0.0,
+    "p95_ms": 3.1,
+    "n": 3
+   },
+   "edit": {
+    "median_ms": 1378.8,
+    "p95_ms": 1392.4,
+    "n": 4
+   },
+   "undo": {
+    "median_ms": 0.0,
+    "p95_ms": 1368.6,
+    "n": 4
+   },
+   "save": {
+    "median_ms": 26.5,
+    "p95_ms": 32.4,
+    "n": 3
+   },
+   "rss_mb_after": 370.8
+  },
+  "open_close_cycles_rss_mb": [
+   365.2,
+   544.4,
+   382.1,
+   368.7,
+   549.7,
+   389.9,
+   376.7,
+   557.2,
+   396.3,
+   384.0,
+   566.0,
+   401.1,
+   390.0,
+   570.4,
+   408.4,
+   396.5,
+   578.9,
+   415.2,
+   402.8,
+   583.1,
+   421.7,
+   409.4,
+   591.8,
+   428.0,
+   415.7,
+   597.8,
+   434.3,
+   421.7,
+   603.4,
+   439.4
+  ],
+  "peak_working_set_mb": 924.3,
+  "dialogs_seen": [
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or ",
+   "('showerror', ('PDF Text Editor', 'There is already text at that spot on page 1. Click the text itself to change it, or "
+  ]
+ }
+}
