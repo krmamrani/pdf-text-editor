@@ -4,6 +4,16 @@ This is a **beta**. Keep a copy of important PDFs until you have used it for a
 while. The Windows build is **not code-signed**, so Windows SmartScreen will warn
 the first time it runs.
 
+## Installing
+
+Run `PDF-Text-Editor-1.1.0b1-Setup.exe`. It installs for your Windows account
+only (no administrator prompt) unless you choose all users. It adds a Start menu
+entry, and optionally a desktop icon and an "Open with" entry for PDF files; it
+does not change your default PDF program. Uninstall from Windows Settings → Apps.
+Your settings and any crash-recovery copies in `%APPDATA%\PDF Text Editor` are
+kept on uninstall, because a recovery copy may hold unsaved work; delete that
+folder by hand if you no longer need it.
+
 ## Your work is safer
 
 * **Saving can no longer damage a file.** The app writes to a temporary file in

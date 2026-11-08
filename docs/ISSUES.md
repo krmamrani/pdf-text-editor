@@ -53,4 +53,5 @@ machine, both before and after.
 * **Licence:** PyMuPDF and MuPDF are AGPL-3.0. Selling a closed-source app needs a
   commercial licence from Artifex, or the full source must be published under the AGPL.
 * **Code signing:** no certificate or Trusted Signing account is configured, so the exe and any installer are **unsigned**.
-* **Installer tool:** no installer builder (Inno Setup or WiX) is installed. Both are free, but downloading one needs your OK.
+* **Installer:** built with Inno Setup 6.7.3 (`installer/PDF Text Editor.iss`). Its licence allows commercial use free of charge; the authors *request* that commercial users buy a licence (jrsoftware.org/isorder.php). Your call.
+* **Licence texts still missing:** full AGPL-3.0 text and the MuPDF third-party licences (download needs your OK).
