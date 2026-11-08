@@ -43,6 +43,8 @@ the first time it runs.
 
 * No printing yet, no comparing two PDFs, no creating new form fields, and no
   certificate (digital ID) signatures.
-* Saving a very large document (500 pages) takes about 2 seconds, longer than
-  before, because each save is now verified.
+* Saving a very large document (500 pages) takes about 0.8-1 second, because
+  each save is written to a temporary file and checked before it replaces the
+  original. Documents made of large scanned images take about 1.2 seconds.
+* Opening the window takes several seconds on some PCs (see O1 in ISSUES.md).
 * See `docs/ISSUES.md` for the full list.
