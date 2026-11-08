@@ -19,6 +19,7 @@ import re
 import sys
 import tempfile
 import threading
+import zlib
 import time
 import traceback
 import tkinter as tk
@@ -98,7 +99,16 @@ CURRENT = "#d93025"
 MIN_ZOOM, MAX_ZOOM = 0.1, 5.0
 MAX_PIXELS = 30_000_000       # cap on the rendered page size
 MAX_UNDO = 30
-UNDO_BYTES = 512 * 2**20      # total size of undo snapshots kept in memory
+UNDO_BYTES = 256 * 2**20      # total size of the (compressed) undo snapshots kept in memory
+
+
+def pack(snapshot: bytes) -> bytes:
+    """Undo steps are kept compressed: PDF snapshots shrink a lot and level 1 is fast."""
+    return zlib.compress(snapshot, 1)
+
+
+def unpack(packed: bytes) -> bytes:
+    return zlib.decompress(packed)
 
 
 def resource_path(name: str) -> str:
@@ -130,7 +140,7 @@ class App(ToolPanels, ExtraTools):
         self.mat = pymupdf.Matrix()         # unrotated page coords -> image pixels
         self.ox = self.oy = 0               # image position on the canvas
         self.photo = None
-        self.undo_stack: list = []          # (snapshot bytes, version)
+        self.undo_stack: list = []          # (packed snapshot, version)
         self.redo_stack: list = []
         self.version = self.saved_version = self._last_version = 0
         self.matches: list = []
@@ -163,8 +173,8 @@ class App(ToolPanels, ExtraTools):
         """Convert 96-DPI design pixels to screen pixels."""
         return int(round(n * self.dpi / 96))
 
-    MODES = (("edit", "Edit"), ("annotate", "Annotate"), ("pages", "Pages"), ("convert", "Convert"),
-             ("review", "Review"))
+    MODES = (("file", "File"), ("edit", "Edit"), ("annotate", "Annotate"), ("pages", "Pages"),
+             ("forms", "Forms"), ("tools", "Tools"))
 
     def _build_ui(self):
         root = self.root
@@ -402,7 +412,7 @@ class App(ToolPanels, ExtraTools):
         self.b_uncrop = self._side_button("pages", "Remove crop", I.UNCROP, self.pages_uncrop)
         self._side_group("pages", "View")
         self._side_button("pages", "Page thumbnails", I.PAGES, lambda: self.show_tab(self.tab_pages))
-        # Convert and Review (extras.py)
+        # File, Forms and Tools (extras.py)
         self._build_side_extras()
         self.object_btns = [self.b_block, self.b_image, self.b_redact, *self.shape_btns, self.b_crop, self.b_uncrop,
                             self.b_redact_review]
@@ -418,13 +428,13 @@ class App(ToolPanels, ExtraTools):
                 f.pack_forget()
         if show_tab:
             tab = {"edit": self.tab_format, "annotate": self.tab_comment, "pages": self.tab_pages,
-                   "convert": None, "review": self.tab_sign}[mode]
+                   "forms": self.tab_sign}.get(mode)
             if tab is not None and self._tab_modes().get(self.tabs.select()) != mode:
                 self.show_tab(tab)
 
     def _tab_modes(self) -> dict:
         return {str(self.tab_find): "edit", str(self.tab_format): "edit", str(self.tab_pages): "pages",
-                str(self.tab_comment): "annotate", str(self.tab_sign): "review"}
+                str(self.tab_comment): "annotate", str(self.tab_sign): "forms"}
 
     def _tab_changed(self):
         cur = self.tabs.select()
@@ -1381,7 +1391,7 @@ class App(ToolPanels, ExtraTools):
         self._busy(False)
         if not report.get("replaced"):
             return report
-        self.undo_stack.append((snap, self.version))
+        self.undo_stack.append((pack(snap), self.version))
         while len(self.undo_stack) > MAX_UNDO or (
                 len(self.undo_stack) > 1 and sum(len(s) for s, _ in self.undo_stack) > UNDO_BYTES):
             self.undo_stack.pop(0)
@@ -1414,9 +1424,9 @@ class App(ToolPanels, ExtraTools):
             return
         if not self.engine or not self.undo_stack:
             return
-        self.redo_stack.append((self.engine.snapshot(), self.version))
+        self.redo_stack.append((pack(self.engine.snapshot()), self.version))
         snap, self.version = self.undo_stack.pop()
-        self.engine.restore(snap)
+        self.engine.restore(unpack(snap))
         self._changed()
         self.set_status("Undone.")
 
@@ -1427,9 +1437,9 @@ class App(ToolPanels, ExtraTools):
             return
         if not self.engine or not self.redo_stack:
             return
-        self.undo_stack.append((self.engine.snapshot(), self.version))
+        self.undo_stack.append((pack(self.engine.snapshot()), self.version))
         snap, self.version = self.redo_stack.pop()
-        self.engine.restore(snap)
+        self.engine.restore(unpack(snap))
         self._changed()
         self.set_status("Redone.")
 

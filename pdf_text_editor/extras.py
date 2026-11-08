@@ -71,35 +71,38 @@ class ExtraTools:
         I = ui.I
         b = self._side_button
         self.extra_btns = []
-        self._side_group("convert", "Save")
-        self.extra_btns.append(b("convert", "Save as PDF…", I.SAVE_AS, self.save_as))
-        self.extra_btns.append(b("convert", "Protected copy…", I.LOCK, self.protect_dialog))
-        self._side_group("convert", "Export")
-        self.extra_btns.append(b("convert", "Pages as images…", I.IMAGE, self.export_pages_dialog))
-        self.extra_btns.append(b("convert", "Text as .txt…", I.TEXT_FILE, self.export_text))
-        self.extra_btns.append(b("convert", "Pages as PDF…", I.EXTRACT, self.pages_extract))
+        # File: open, save, export, properties
+        self._side_group("file", "Document")
+        b("file", "Open…", I.OPEN, self.open_dialog)
+        self.extra_btns.append(b("file", "Save as PDF…", I.SAVE_AS, self.save_as))
+        self.extra_btns.append(b("file", "Protected copy…", I.LOCK, self.protect_dialog))
+        self.extra_btns.append(b("file", "Document properties…", I.INFO, self.properties_dialog))
+        self._side_group("file", "Export")
+        self.extra_btns.append(b("file", "Pages as images…", I.IMAGE, self.export_pages_dialog))
+        self.extra_btns.append(b("file", "Text as .txt…", I.TEXT_FILE, self.export_text))
+        self.extra_btns.append(b("file", "Pages as PDF…", I.EXTRACT, self.pages_extract))
 
-        self._side_group("review", "Fill & Sign")
-        self.extra_btns.append(b("review", "Form & signature", I.FORM, lambda: self.show_tab(self.tab_sign)))
-        self.b_sign_side = self._toolbutton(self._side_frames["review"], "Place signature", "sign",
+        # Forms: fill in and sign
+        self._side_group("forms", "Fill & Sign")
+        self.extra_btns.append(b("forms", "Form fields & signature", I.FORM, lambda: self.show_tab(self.tab_sign)))
+        self.b_sign_side = self._toolbutton(self._side_frames["forms"], "Place signature", "sign",
                                             style="Side.TCheckbutton")
         self._side_pack(self.b_sign_side, I.SIGN)
-        self.b_date_side = self._toolbutton(self._side_frames["review"], "Place date", "date",
+        self.b_date_side = self._toolbutton(self._side_frames["forms"], "Place date", "date",
                                             style="Side.TCheckbutton")
         self._side_pack(self.b_date_side, I.DATE)
         self.extra_btns += [self.b_sign_side, self.b_date_side]
-        self._side_group("review", "Protect")
-        self.b_redact_review = self._side_pack(self._toolbutton(self._side_frames["review"], "Redact area",
+
+        # Tools: protect, recognize, app settings and help
+        self._side_group("tools", "Protect")
+        self.b_redact_review = self._side_pack(self._toolbutton(self._side_frames["tools"], "Redact area",
                                                                 "redact", style="Side.TCheckbutton"), I.REDACT)
-        self.extra_btns.append(b("review", "Protected copy…", I.LOCK, self.protect_dialog))
-        self._side_group("review", "Check")
-        self.extra_btns.append(b("review", "Comments", I.COMMENT, lambda: self.show_tab(self.tab_comment)))
-        self.extra_btns.append(b("review", "Recognize text…", I.OCR, self.recognize_dialog))
-        self.extra_btns.append(b("review", "Document properties…", I.INFO, self.properties_dialog))
-        self._side_group("review", "View")
-        self.b_theme = b("review", "Theme…", I.THEME, self.theme_dialog)
-        self._side_group("review", "Help")
-        self.b_diag = b("review", "Export diagnostics…", I.EXPORT, self.export_diagnostics)
+        self.extra_btns.append(b("tools", "Protected copy…", I.LOCK, self.protect_dialog))
+        self._side_group("tools", "Scanned pages")
+        self.extra_btns.append(b("tools", "Recognize text…", I.OCR, self.recognize_dialog))
+        self._side_group("tools", "App")
+        self.b_theme = b("tools", "Theme…", I.THEME, self.theme_dialog)
+        self.b_diag = b("tools", "Export diagnostics…", I.EXPORT, self.export_diagnostics)
 
     # ------------------------------------------------------------------
     # Theme: the window's look, used from the next start
