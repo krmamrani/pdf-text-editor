@@ -35,6 +35,13 @@ folder by hand if you no longer need it.
   1.5 seconds. Page turns now take about 50 ms on text documents
   (measurements in `docs/ISSUES.md`).
 * Undo steps are kept compressed, so long editing sessions use less memory.
+* The window appears much sooner on high-DPI screens: the first layout and paint
+  went from about 19 seconds to about 1 second on the test machine.
+
+## Printing
+
+* **File → Print…** (Ctrl+P) with Windows' print dialog: printer, page range
+  and copies. It prints the document as it is now, unsaved changes included.
 
 ## New layout
 
@@ -51,8 +58,10 @@ folder by hand if you no longer need it.
 
 ## Known limits
 
-* No printing yet, no comparing two PDFs, no creating new form fields, and no
-  certificate (digital ID) signatures.
+* No comparing two PDFs, no creating new form fields, and no certificate
+  (digital ID) signatures.
+* Printing sends each page as a picture (up to 300 dpi), so very fine print can
+  look slightly softer than from a program that sends the PDF to the printer.
 * Saving a very large document (500 pages) takes about 0.8-1 second, because
   each save is written to a temporary file and checked before it replaces the
   original. Documents made of large scanned images take about 1.2 seconds.

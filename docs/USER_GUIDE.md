@@ -15,7 +15,7 @@ offline: nothing is uploaded, and no account is needed.
 
 | Mode | What is in it |
 |---|---|
-| File | Open…, Save as PDF…, Protected copy… (password), Document properties…; export pages as images, text as .txt, or chosen pages as a new PDF |
+| File | Open…, Save as PDF…, Print…, Protected copy… (password), Document properties…; export pages as images, text as .txt, or chosen pages as a new PDF |
 | Edit | Edit text (click a line and type), Add text, Add text block, Find & replace, Text properties; Add image, Redact area; Recognize text… for scanned pages |
 | Annotate | Highlight, Underline, Strike out, Note, Draw; Rectangle, Ellipse, Line, Arrow; Comments & colors |
 | Pages | Rotate, move up or down, insert a blank page or another PDF, extract, delete, crop and remove crop, page thumbnails |
@@ -31,9 +31,21 @@ offline: nothing is uploaded, and no account is needed.
 | Ctrl+F / Ctrl+H | Find / Find & replace |
 | Ctrl+T | Add text on/off |
 | Ctrl+E | Export pages as images |
+| Ctrl+P | Print |
 | Ctrl++ / Ctrl+- | Zoom in / out |
 | Ctrl+0 / Ctrl+9 | Fit width / Fit page |
 | Ctrl+1 … Ctrl+6 | File, Edit, Annotate, Pages, Forms, Tools |
+
+## Printing
+
+**File → Print…** (Ctrl+P) opens Windows' print dialog: choose the printer,
+all pages or a page range, and the number of copies. What prints is the
+document as it is on screen, including changes you have not saved yet,
+comments and filled form fields. Each page is turned to match the paper;
+pages bigger than the printable area are shrunk to fit, smaller pages print
+at their real size. Pages are sent as pictures of up to 300 dpi, so very
+fine print may look a little softer than from a dedicated PDF printer
+driver, and large jobs take longer to spool.
 
 ## Saving and safety
 
@@ -61,5 +73,5 @@ signature. Attach it to your support request. The app never sends it itself.
 
 ## Known limits
 
-No printing, no compare, no creating new form fields and no certificate
+No compare, no creating new form fields and no certificate
 (digital ID) signatures in this version.

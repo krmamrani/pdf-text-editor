@@ -29,8 +29,9 @@ Third-party pages ([PCWorld](https://www.pcworld.com/article/444729/foxit-phanto
   products with compare, form design, digital-certificate signing and large QA teams.
   PDF-XChange is the closest in shape: Windows-only, one-time price, $62–79.
 * Missing features buyers will expect at any price: **compare two PDFs**,
-  **create form fields**, **certificate (digital ID) signing**, and **printing**
-  with print settings. These are not hidden: the matrix lists them.
+  **create form fields** and **certificate (digital ID) signing**. Printing is now
+  in (Windows' print dialog, page range, copies) but has no booklet, poster or
+  N-up layouts. These are not hidden: the matrix lists them.
 * Where we can credibly stand out:
   1. **Never lose work.** Verified atomic saving, crash recovery, a warning
      before breaking a digital signature, and a warning when another program

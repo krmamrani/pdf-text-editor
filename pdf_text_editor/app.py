@@ -611,6 +611,7 @@ class App(ToolPanels, ExtraTools):
         r.bind("<F4>", command(self.toggle_panel))
         r.bind("<F2>", command(self.toggle_tools))
         r.bind("<Control-e>", command(self.export_pages_dialog))
+        r.bind("<Control-p>", command(self.print_dialog))
         r.bind("<Control-t>", command(lambda: self.set_add_mode(not self.add_var.get()), False))
         r.bind("<Escape>", command(self._escape, False))
         # Entries treat Ctrl+H as Backspace, so catch it before their class binding.

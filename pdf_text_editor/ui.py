@@ -126,6 +126,7 @@ class I:
     THEME = chr(0xE790)
     INFO = chr(0xE946)
     EXPORT = chr(0xE72D)
+    PRINT = chr(0xE749)
     COMPRESS = chr(0xE73F)
     IMAGE = chr(0xEB9F)
     TEXT_FILE = chr(0xE8A4)

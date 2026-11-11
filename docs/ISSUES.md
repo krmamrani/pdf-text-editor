@@ -22,6 +22,8 @@ wrong result, **S3** slow or confusing, **S4** cosmetic.
 | R13 | S3 | Undo and save re-ran the damage scan on the app's own clean bytes | `_open` always touched every object | `_open(data, scan=False)` for undo snapshots and save copies; files from disk are still scanned | `test_damaged_pdf_warns_on_open`, reliability suite |
 | R14 | S3 | No way to collect logs for support | — | Tools → Export diagnostics… (zip of logs and system facts; no documents or names) | `test_diagnostics_zip_has_logs_and_no_documents` |
 | R15 | S3 | Mode tabs did not match the planned structure (Convert, Review) | — | Tabs are now File, Edit, Annotate, Pages, Forms, Tools (Ctrl+1–6) | t_box, t_extras, t_gui_tools |
+| R16 | S3 | The window took about 20 s to appear on high-DPI screens (the exe is DPI-aware) | ttk tiles the middle of an "image" element across the whole widget; the 16-pixel rounded boxes behind buttons meant thousands of tiles per button, about 20 s of Tcl time in the first layout and paint | Rounded boxes are painted at 96 px with a stretchable middle, and the element's minimum size is set back to the small size, so buttons look the same (screenshots compared pixel for pixel) | In-process, DPI-aware, this machine: first layout 10.6 s → 0.55–0.72 s, first paint 8.9 s → 0.42–0.51 s; widget build unchanged at 1.3–1.6 s |
+| R17 | S3 | No printing | — | File → Print… (Ctrl+P): Windows' print dialog (printer, page range, copies); pages drawn by MuPDF at up to 300 dpi and sent with GDI, turned to match the paper, oversized pages shrunk | `tests/test_printing.py`: prints an unsaved change through Microsoft Print to PDF and checks the page count and that the change is on the paper; the original file is unchanged |
 
 ## Measured (engine level, median of 5, this machine, 8 Nov 2026)
 
@@ -41,10 +43,8 @@ machine, both before and after.
 
 | ID | Sev | Problem | Plan |
 |---|---|---|---|
-| O1 | S3 | Startup is slow. In-process profile (8 Nov): imports 0.63 s, building widgets 0.86 s (0.44 s of it is icons and rounded boxes drawn in Python), Tk's first layout and paint 2.7 s with about 200 ttk widgets | Build hidden modes and panel tabs on first use; cache drawn icons on disk |
 | O2 | S3 | Undo still copies the whole document per step (restore is now fast, see Measured, but every edit still serialises the whole file) | Use MuPDF's journalling (undo inside the engine) |
 | O3 | S3 | Pages are rendered on the UI thread; very large pages can stall it | Render in a worker, show a low-resolution preview first |
-| O4 | S3 | No printing | Add Print via the Windows shell, or render to the printer |
 | O5 | — | No compare, no form-field creation, no certificate signing (see COMPETITORS.md) | Product decision |
 | O6 | S3 | UI: mode tabs done; keyboard-only and screen-reader review and a 150–200 % DPI check still to do | Next phase |
 

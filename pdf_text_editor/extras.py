@@ -9,7 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import pymupdf
 
-from . import ui
+from . import printing, ui
 from .panels import data_dir
 
 APP_NAME = "PDF Text Editor"
@@ -75,6 +75,7 @@ class ExtraTools:
         self._side_group("file", "Document")
         b("file", "Open…", I.OPEN, self.open_dialog)
         self.extra_btns.append(b("file", "Save as PDF…", I.SAVE_AS, self.save_as))
+        self.extra_btns.append(b("file", "Print…", I.PRINT, self.print_dialog))
         self.extra_btns.append(b("file", "Protected copy…", I.LOCK, self.protect_dialog))
         self.extra_btns.append(b("file", "Document properties…", I.INFO, self.properties_dialog))
         self._side_group("file", "Export")
@@ -280,6 +281,43 @@ class ExtraTools:
     def _base_name(self) -> tuple:
         current = self.save_path or self.path
         return os.path.dirname(current), os.path.splitext(os.path.basename(current))[0]
+
+    def print_dialog(self, job=None) -> int:
+        """Print with Windows' print dialog. What prints is the document as
+        it is now, unsaved changes included. Returns the pages sent."""
+        if not self.engine:
+            return 0
+        self.commit_edit()
+        n = self.engine.page_count
+        if job is None:
+            try:
+                import ctypes
+                owner = ctypes.windll.user32.GetAncestor(self.root.winfo_id(), 2)
+                job = printing.ask(owner, n, self.pno)
+            except printing.PrintError as e:
+                messagebox.showerror("Print", str(e), parent=self.root)
+                return 0
+            if job is None:
+                return 0
+        total = len(job.pages) * job.copies
+
+        def progress(i, _count):
+            self.set_status(f"Printing page {i + 1} of {total}…")
+            self.root.update_idletasks()
+
+        self._busy(True)
+        try:
+            sent = printing.print_pages(self.engine.doc, job, self._base_name()[1] + ".pdf", progress)
+        except Exception as e:
+            self._busy(False)
+            self.set_status("Printing failed.")
+            messagebox.showerror("Print", "Could not print:\n" + str(e), parent=self.root)
+            return 0
+        finally:
+            job.close()
+        self._busy(False)
+        self.set_status(f"Sent {sent} page{'s' if sent != 1 else ''} to the printer.")
+        return sent
 
     def export_pages_dialog(self):
         """Save pages as PNG or JPG pictures."""
