@@ -35,6 +35,10 @@ folder by hand if you no longer need it.
   1.5 seconds. Page turns now take about 50 ms on text documents
   (measurements in `docs/ISSUES.md`).
 * Undo steps are kept compressed, so long editing sessions use less memory.
+* Long documents: each edit and each Save no longer spend a second or more
+  copying the file first (500 pages: about 1.2 s down to under 0.1 s for
+  that copy). Find is faster, and the first search of a long document shows
+  which page it is reading.
 * The window appears much sooner on high-DPI screens: the first layout and paint
   went from about 19 seconds to about 1 second on the test machine.
 
