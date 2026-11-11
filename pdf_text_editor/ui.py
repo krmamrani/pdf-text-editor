@@ -332,7 +332,7 @@ class Theme:
             layout("Side.TButton", "Ghost.border")
             layout("Toggle.TCheckbutton", "OutToggle.border")
             layout("Side.TCheckbutton", "Toggle.border")
-            layout("Tool.TCheckbutton", "Toggle.border")
+            layout("Tool.TCheckbutton", "OutToggle.border")
             layout("Toolbutton", "Toggle.border")
             layout("Mode.TRadiobutton", "Mode.bar")
             for n in ("B", "I", "U", "S"):
@@ -350,7 +350,8 @@ class Theme:
         st.map("Side.TCheckbutton", foreground=[("disabled", DISABLED), ("selected", ACCENT)])
         st.configure("Toggle.TCheckbutton", padding=pad, anchor="center", background=BG)
         st.map("Toggle.TCheckbutton", foreground=[("disabled", DISABLED), ("selected", ACCENT)])
-        st.configure("Tool.TCheckbutton", padding=(px(6), px(4)), anchor="center", background=CHROME)
+        st.configure("Tool.TCheckbutton", padding=(px(6), px(6)), anchor="center", background=BG)
+        st.map("Tool.TCheckbutton", foreground=[("disabled", DISABLED), ("selected", ACCENT)])
         st.configure("Toolbutton", padding=(px(8), px(4)), anchor="center", background=BG)
         st.map("Toolbutton", foreground=[("disabled", DISABLED), ("selected", ACCENT)])
         for n, opt in (("B", "bold"), ("I", "italic"), ("U", "underline"), ("S", "overstrike")):
