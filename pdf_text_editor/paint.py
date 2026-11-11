@@ -39,6 +39,11 @@ def _rgb(color: str) -> tuple:
 def _coverage(px: float, py: float, w: float, h: float, r: float) -> float:
     """How much of the pixel whose top left corner is (px, py) lies inside
     a w x h box with corners rounded by r (4 x 4 samples)."""
+    if px + 1 <= 0 or py + 1 <= 0 or px >= w or py >= h:
+        return 0.0                       # wholly outside the box
+    if px >= 0 and py >= 0 and px + 1 <= w and py + 1 <= h and (
+            (r <= px and px + 1 <= w - r) or (r <= py and py + 1 <= h - r)):
+        return 1.0                       # wholly inside, away from the corners
     inside = 0
     for sy in range(4):
         y = py + (sy + 0.5) / 4
@@ -52,11 +57,31 @@ def _coverage(px: float, py: float, w: float, h: float, r: float) -> float:
 
 
 def rounded_box(size: int, radius: float, fill: str | None, border: str | None = None,
-                border_width: float = 1.0, inset: float = 0.0) -> bytes:
+                border_width: float = 1.0, inset: float = 0.0, grow: int = 0) -> bytes:
     """PNG of a size x size rounded box (for a 9-part stretchable image):
     `fill` inside, a `border` line of `border_width` around it, see-through
-    outside. `inset` leaves that much empty space all round."""
-    return png(size, size, rounded_rgba(size, radius, fill, border, border_width, inset))
+    outside. `inset` leaves that much empty space all round. With `grow`
+    larger than `size`, the flat middle is widened to make a grow x grow
+    picture: Tk fills a stretched image element by tiling its middle, and a
+    tiny middle means thousands of tiles per button (about 19 s at start-up)."""
+    rgba = rounded_rgba(size, radius, fill, border, border_width, inset)
+    if grow > size:
+        rgba, size = widen_middle(rgba, size, size, grow, grow), grow
+    return png(size, size, rgba)
+
+
+def widen_middle(rgba: bytes | bytearray, width: int, height: int, new_w: int, new_h: int) -> bytearray:
+    """Repeat the middle column and middle row of an RGBA picture so that it
+    becomes new_w x new_h; the edges and corners are kept as they are."""
+    mx, my = width // 2, height // 2
+    extra_w, extra_h = max(new_w - width, 0), max(new_h - height, 0)
+    rows = []
+    for y in range(height):
+        row = rgba[y * width * 4:(y + 1) * width * 4]
+        row = bytes(row[:mx * 4]) + bytes(row[mx * 4:mx * 4 + 4]) * (extra_w + 1) + bytes(row[mx * 4 + 4:])
+        rows.append(row)
+    out = rows[:my] + [rows[my]] * (extra_h + 1) + rows[my + 1:]
+    return bytearray(b"".join(out))
 
 
 def rounded_rgba(size: int, radius: float, fill: str | None, border: str | None = None,

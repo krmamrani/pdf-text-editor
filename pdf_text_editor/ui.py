@@ -83,6 +83,8 @@ PRIMARY_DISABLED = "#45407a" if DARK else ("#c9c6f2" if THEME_NAME == "light" el
 FIELD_HOVER = "#5a5f6c" if DARK else "#b5bac7"
 
 FONT = "Segoe UI"
+# Side of the stretchable box pictures of buttons (see Theme._box).
+BOX_GROW = 96
 
 
 class I:
@@ -213,19 +215,25 @@ class Theme:
     def _box(self, fill, border=None, radius=6, width=1.0):
         r = self.px(radius)
         size = 2 * r + 4
+        # Painted small, then widened: see paint.rounded_box(grow=...).
         return self._photo(("box", fill, border, r, width),
-                           lambda: paint.rounded_box(size, r, fill, border, self.k * width if border else 0))
+                           lambda: paint.rounded_box(size, r, fill, border, self.k * width if border else 0,
+                                                     grow=max(size, BOX_GROW)))
 
     def _bar(self, color, thickness=2.5):
         t = max(2, round(self.px(thickness)))
-        return self._photo(("bar", color, t), lambda: paint.underline_bar(6, t + 4, color, t))
+        return self._photo(("bar", color, t), lambda: paint.underline_bar(BOX_GROW, t + 4, color, t))
 
     # ------------------------------------------------------------------
     # Styles
     # ------------------------------------------------------------------
-    def _element(self, name, normal, *states, border, padding=None):
+    def _element(self, name, normal, *states, border, padding=None, size=None):
         try:
             kw = {"border": border, "sticky": "nsew"}
+            if size is not None:
+                # The pictures are large (BOX_GROW) for speed; the element's
+                # smallest size stays that of the small painted box.
+                kw["width"], kw["height"] = size
             if padding is not None:
                 kw["padding"] = padding
             self.style.element_create(name, "image", normal, *states, **kw)
@@ -277,18 +285,18 @@ class Theme:
                            ("pressed", self._box(PRESSED_BG, BORDER_STRONG)),
                            ("active", self._box(HOVER_BG, BORDER_STRONG)),
                            ("focus", self._box(BG, ACCENT, width=1.5)),
-                           border=px(6) + 1) if self._box(BG) else False
+                           border=px(6) + 1, size=(2 * px(6) + 4,) * 2) if self._box(BG) else False
         self._element("Primary.border", self._box(ACCENT),
                       ("disabled", self._box(PRIMARY_DISABLED)),
                       ("pressed", self._box(ACCENT_PRESSED)),
                       ("active", self._box(ACCENT_HOVER)),
-                      border=px(6) + 1)
+                      border=px(6) + 1, size=(2 * px(6) + 4,) * 2)
         self._element("Ghost.border", self._box(None),
                       ("disabled", self._box(None)),
                       ("pressed", self._box(PRESSED_BG)),
                       ("active", self._box(HOVER_BG)),
                       ("focus", self._box(None, ACCENT, width=1.5)),
-                      border=px(6) + 1)
+                      border=px(6) + 1, size=(2 * px(6) + 4,) * 2)
         self._element("Toggle.border", self._box(None),
                       ("disabled", self._box(None)),
                       (("selected", "active"), self._box(ACCENT_SOFT_HOVER)),
@@ -296,7 +304,7 @@ class Theme:
                       ("pressed", self._box(PRESSED_BG)),
                       ("active", self._box(HOVER_BG)),
                       ("focus", self._box(None, ACCENT, width=1.5)),
-                      border=px(6) + 1)
+                      border=px(6) + 1, size=(2 * px(6) + 4,) * 2)
         self._element("OutToggle.border", self._box(BG, BORDER_STRONG),
                       ("disabled", self._box(DISABLED_BG, BORDER)),
                       (("selected", "active"), self._box(ACCENT_SOFT_HOVER, ACCENT)),
@@ -304,11 +312,12 @@ class Theme:
                       ("pressed", self._box(PRESSED_BG, BORDER_STRONG)),
                       ("active", self._box(HOVER_BG, BORDER_STRONG)),
                       ("focus", self._box(BG, ACCENT, width=1.5)),
-                      border=px(6) + 1)
+                      border=px(6) + 1, size=(2 * px(6) + 4,) * 2)
         self._element("Mode.bar", self._bar(BG),
                       ("selected", self._bar(ACCENT)),
                       ("active", self._bar(BORDER_STRONG)),
-                      border=(1, 1, 1, max(2, round(px(2.5)))))
+                      border=(1, 1, 1, max(2, round(px(2.5)))),
+                      size=(6, max(2, round(px(2.5))) + 4))
         self.rounded = ok
 
         def layout(name, border):
