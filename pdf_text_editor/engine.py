@@ -67,6 +67,60 @@ def content_text(page, flags: int = EXTRACT_FLAGS) -> dict:
         return page.get_text("rawdict", flags=flags)
 
 
+# Document.save's defaults (PyMuPDF 1.24 - 2.0)
+_WRITE_DEFAULTS = dict(garbage=0, clean=0, deflate=0, deflate_images=0, deflate_fonts=0, ascii=0, expand=0,
+                       linear=0, no_new_id=0, appearance=0, pretty=0, encryption=1, permissions=4095,
+                       owner_pw=None, user_pw=None, preserve_metadata=1, use_objstms=0,
+                       compression_effort=0, reproducible=False)
+
+
+def doc_bytes(doc: pymupdf.Document, **opts) -> bytes:
+    """doc.tobytes(**opts), but written into MuPDF's own memory buffer.
+
+    PyMuPDF writes through a Python file object, a few bytes per call: half a
+    million calls and about 1.7 s for a 3.8 MB file, against about 0.1 s here.
+    The options and the preparation are Document.save's; anything unusual (an
+    option it does not know, a closed or encrypted document, a long password)
+    goes to tobytes itself, which also raises its usual errors."""
+    o = dict(_WRITE_DEFAULTS)
+    if set(opts) - set(o):
+        return doc.tobytes(**opts)
+    o.update(opts)
+    if (doc.is_closed or doc.is_encrypted or not doc.is_pdf or doc.page_count < 1
+            or (o["linear"] and o["use_objstms"])
+            or any(pw and len(pw) > 40 for pw in (o["user_pw"], o["owner_pw"]))):
+        return doc.tobytes(**opts)
+    try:
+        pdf = pymupdf._as_pdf_document(doc)
+        prepare = (pymupdf.JM_embedded_clean, pymupdf.JM_ensure_identity)
+    except Exception:
+        return doc.tobytes(**opts)
+    w = mupdf.PdfWriteOptions()
+    w.do_incremental = 0
+    w.do_ascii, w.do_compress, w.do_compress_images = o["ascii"], o["deflate"], o["deflate_images"]
+    w.do_compress_fonts, w.do_decompress, w.do_garbage = o["deflate_fonts"], o["expand"], o["garbage"]
+    w.do_pretty, w.do_linear, w.do_clean, w.do_sanitize = o["pretty"], o["linear"], o["clean"], o["clean"]
+    w.dont_regenerate_id, w.do_appearance = o["no_new_id"], o["appearance"]
+    w.do_encrypt, w.permissions, w.reproducible = o["encryption"], o["permissions"], o["reproducible"]
+    if o["owner_pw"] is not None:
+        w.opwd_utf8_set_value(o["owner_pw"])
+    elif o["user_pw"] is not None:
+        w.opwd_utf8_set_value(o["user_pw"])
+    if o["user_pw"] is not None:
+        w.upwd_utf8_set_value(o["user_pw"])
+    w.do_preserve_metadata, w.do_use_objstms = o["preserve_metadata"], o["use_objstms"]
+    w.compression_effort = o["compression_effort"]
+    pdf.m_internal.resynth_required = 0
+    prepare[0](pdf)
+    if not o["no_new_id"]:
+        prepare[1](pdf)
+    buf = mupdf.fz_new_buffer(1 << 20)
+    out = mupdf.FzOutput(buf)
+    mupdf.pdf_write_document(pdf, out, w)
+    out.fz_close_output()
+    return bytes(mupdf.fz_buffer_extract(buf))
+
+
 def normalize(text: str) -> str:
     """Map exotic spaces to plain spaces (1:1, so indexes stay aligned)."""
     return text.translate(_SPACE_TABLE)
@@ -2139,7 +2193,7 @@ class PdfTextEngine:
 
     # ---- document state -------------------------------------------------
     def snapshot(self) -> bytes:
-        return self.doc.tobytes()
+        return doc_bytes(self.doc)
 
     def restore(self, data: bytes):
         old, self.doc = self.doc, self._open(data, scan=False)
@@ -2169,16 +2223,16 @@ class PdfTextEngine:
         over `path` in one step. On any failure `path` keeps its old content and
         safeio.SaveError explains why."""
         from . import safeio
-        out = self._open(self.doc.tobytes(), scan=False)
+        out = self._open(doc_bytes(self.doc), scan=False)
         try:
             if compact_fonts:
                 try:
                     out.subset_fonts()
                 except Exception:
                     out.close()
-                    out = self._open(self.doc.tobytes(), scan=False)
+                    out = self._open(doc_bytes(self.doc), scan=False)
             try:
-                data = out.tobytes(garbage=4, deflate=True, **save_opts)
+                data = doc_bytes(out, garbage=4, deflate=True, **save_opts)
             except Exception as e:
                 raise safeio.SaveError(f"The PDF could not be written: {e}") from e
         finally:

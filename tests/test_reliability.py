@@ -245,6 +245,27 @@ def test_diagnostics_zip_has_logs_and_no_documents():
     assert not os.path.exists(dest + ".part")
 
 
+
+def test_fast_writer_matches_pymupdf():
+    """Snapshots and saves are written into MuPDF's buffer: same bytes as tobytes."""
+    from pdf_text_editor.engine import doc_bytes
+    for name in ("text20.pdf", "forms_annots.pdf", "multilingual.pdf", "signed.pdf"):
+        data = open(os.path.join(CORPUS, name), "rb").read()
+        for opts in ({}, {"garbage": 4, "deflate": True}, {"garbage": 3, "clean": True}):
+            a = pymupdf.open("pdf", data).tobytes(no_new_id=True, **opts)
+            b = doc_bytes(pymupdf.open("pdf", data), no_new_id=True, **opts)
+            assert a == b, (name, opts)
+        enc = doc_bytes(pymupdf.open("pdf", data), encryption=pymupdf.PDF_ENCRYPT_AES_256,
+                        user_pw="pw", owner_pw="pw", garbage=4, deflate=True)
+        d = pymupdf.open("pdf", enc)
+        assert d.needs_pass and d.authenticate("pw") and d.page_count == pymupdf.open("pdf", data).page_count
+    locked = pymupdf.open(os.path.join(CORPUS, "password.pdf"))
+    try:
+        doc_bytes(locked)
+        raise AssertionError("a locked document must not be written")
+    except ValueError:
+        pass
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
