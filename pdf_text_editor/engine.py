@@ -35,6 +35,7 @@ from . import glyphs as _glyphs
 EXTRACT_FLAGS = pymupdf.TEXT_PRESERVE_WHITESPACE | pymupdf.TEXT_MEDIABOX_CLIP
 _SPACES = "\xa0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000"
 _SPACE_TABLE = str.maketrans(_SPACES, " " * len(_SPACES))
+_SPACE_SET = frozenset(_SPACES)
 _CHAR_FILLED = 16   # FZ_STEXT_FILLED
 _CHAR_STROKED = 32  # FZ_STEXT_STROKED
 EPS = 0.05
@@ -150,17 +151,27 @@ class Line:
 
     @property
     def rtl(self) -> bool:
-        return any(is_rtl_char(c.n) for c in self.chars)
+        t = "".join(c.n for c in self.chars)
+        # nothing below U+0590 is right-to-left, so plain Latin text needs no lookups
+        return bool(t) and max(t) >= "֐" and any(is_rtl_char(c) for c in t)
 
     @property
     def invisible(self) -> bool:
         return bool(self.spans) and all(s.render_mode == 3 for s in self.spans)
 
     def range_rect(self, start: int, end: int) -> pymupdf.Rect:
-        rect = pymupdf.Rect()
+        # the union MuPDF would give (empty boxes are skipped), without a Rect per char
+        x0 = y0 = float("inf")
+        x1 = y1 = float("-inf")
         for ch in self.chars[start:end]:
-            rect |= ch.bbox
-        return rect
+            a, b, c, d = ch.bbox
+            if a >= c or b >= d:
+                continue
+            if a < x0: x0 = a
+            if b < y0: y0 = b
+            if c > x1: x1 = c
+            if d > y1: y1 = d
+        return pymupdf.Rect(x0, y0, x1, y1) if x0 <= x1 else pymupdf.Rect()
 
 
 @dataclass
@@ -856,9 +867,18 @@ _RANGE_DASHES = "–—"  # 2026–2027
 def _is_number(line: Line) -> bool:
     """A piece holding only numbers (digits, their separators, and the
     dashes of a range)."""
-    vis = [ch.n for ch in line.chars if not ch.n.isspace()]
-    kinds = ["ES" if c in _RANGE_DASHES else unicodedata.bidirectional(c) for c in vis]
-    return bool(vis) and all(k in _NUMBER_BIDI for k in kinds) and any(k in ("EN", "AN") for k in kinds)
+    seen = digit = False
+    for ch in line.chars:           # one pass, stopping at the first letter
+        c = ch.n
+        if c.isspace():
+            continue
+        seen = True
+        k = "ES" if c in _RANGE_DASHES else unicodedata.bidirectional(c)
+        if k not in _NUMBER_BIDI:
+            return False
+        if k in ("EN", "AN"):
+            digit = True
+    return seen and digit
 
 
 def _number_reading(line: Line):
@@ -2190,6 +2210,10 @@ class PdfTextEngine:
         return len(self.doc)
 
     # ---- text model -----------------------------------------------------
+    def has_lines(self, pno: int) -> bool:
+        """Whether the text of the page has been read already."""
+        return pno in self._lines
+
     def lines(self, pno: int) -> list:
         if pno not in self._lines:
             self._lines[pno] = self._extract_lines(pno)
@@ -2212,14 +2236,17 @@ class PdfTextEngine:
                     rm = 0 if filled and not stroked else 2 if filled else 1 if stroked else 3
                     spans.append(SpanStyle(sp["font"], sp["size"], sp["flags"], sp["color"],
                                            sp.get("alpha", 255), rm))
+                    si = len(spans) - 1
                     for ch in sp["chars"]:
-                        chars.append(Char(ch["c"], normalize(ch["c"]), tuple(ch["origin"]),
-                                          tuple(ch["bbox"]), len(spans) - 1, ch.get("synthetic", False)))
+                        c = ch["c"]
+                        chars.append(Char(c, c if len(c) == 1 and c not in _SPACE_SET else normalize(c),
+                                          tuple(ch["origin"]), tuple(ch["bbox"]), si, ch.get("synthetic", False)))
                 # a space MuPDF adds for a gap next to a real space doubles it
-                chars = [ch for k, ch in enumerate(chars)
-                         if not (ch.synthetic and ch.n.isspace() and any(
-                             0 <= j < len(chars) and chars[j].n.isspace() and not chars[j].synthetic
-                             for j in (k - 1, k + 1)))]
+                if any(ch.synthetic for ch in chars):
+                    chars = [ch for k, ch in enumerate(chars)
+                             if not (ch.synthetic and ch.n.isspace() and any(
+                                 0 <= j < len(chars) and chars[j].n.isspace() and not chars[j].synthetic
+                                 for j in (k - 1, k + 1)))]
                 if not chars:
                     continue
                 dx, dy = ln["dir"]
@@ -2489,15 +2516,21 @@ class PdfTextEngine:
         results = []
         for pno in (pages if pages is not None else range(self.page_count)):
             lines = self.lines(pno)
+            same_text: dict = {}
             for line in lines:
-                if any(t.index < line.index for t in self._twins(lines, line)):
+                same_text.setdefault(line.text, []).append(line)
+            for line in lines:
+                found = [m for m in rx.finditer(line.text) if m.end() > m.start()]
+                if not found:
+                    continue
+                peers = same_text[line.text]
+                if len(peers) > 1 and any(t.index < line.index for t in self._twins(peers, line)):
                     continue  # text drawn twice in one place is found once
-                for m in rx.finditer(line.text):
-                    if m.end() > m.start():
-                        a, b = max(0, m.start() - 30), min(len(line.text), m.end() + 30)
-                        ctx = ("…" if a else "") + line.text[a:b].strip() + ("…" if b < len(line.text) else "")
-                        results.append(Match(pno, line.index, m.start(), m.end(),
-                                             line.range_rect(m.start(), m.end()), m, ctx))
+                for m in found:
+                    a, b = max(0, m.start() - 30), min(len(line.text), m.end() + 30)
+                    ctx = ("…" if a else "") + line.text[a:b].strip() + ("…" if b < len(line.text) else "")
+                    results.append(Match(pno, line.index, m.start(), m.end(),
+                                         line.range_rect(m.start(), m.end()), m, ctx))
         return results
 
     # ---- editing --------------------------------------------------------

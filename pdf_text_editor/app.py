@@ -1494,6 +1494,7 @@ class App(ToolPanels, ExtraTools):
         pages = [self.pno] if self.this_page.get() else None
         self._busy(True)
         try:
+            self._read_text_first(pages)
             self.matches = self.engine.search(rx, pages)
         finally:
             self._busy(False)
@@ -1506,6 +1507,21 @@ class App(ToolPanels, ExtraTools):
         else:
             self.draw_matches()
         return bool(self.matches)
+
+    def _read_text_first(self, pages):
+        """The first search of a long document reads the text of every page,
+        which takes a while: say how far it has got."""
+        todo = [p for p in (pages if pages is not None else range(self.engine.page_count))
+                if not self.engine.has_lines(p)]
+        if len(todo) < 30:
+            return
+        before = self.status.cget("text")
+        for k, p in enumerate(todo):
+            if k % 10 == 0:
+                self.set_status(f"Reading the text of page {k + 1} of {len(todo)}…")
+                self.root.update_idletasks()
+            self.engine.lines(p)
+        self.set_status(before)
 
     def _refresh_results(self):
         if self._last_search is None:
