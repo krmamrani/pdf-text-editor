@@ -4,14 +4,14 @@
 ; The resulting setup file is NOT code-signed.
 
 #define AppName "PDF Text Editor"
-#define AppVersion "1.1.0b1"
+#define AppVersion "1.1.0"
 #define AppExe "PDF Text Editor.exe"
 
 [Setup]
 AppId={{6DAE7AD4-9952-4698-A811-B62A56DFDD06}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppVerName={#AppName} {#AppVersion} (beta)
+AppVerName={#AppName} {#AppVersion}
 VersionInfoVersion=1.1.0.0
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}

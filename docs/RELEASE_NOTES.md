@@ -1,12 +1,11 @@
-# PDF Text Editor 1.1.0 beta 1 (1.1.0b1): release notes
+# PDF Text Editor 1.1.0: release notes
 
-This is a **beta**. Keep a copy of important PDFs until you have used it for a
-while. The Windows build is **not code-signed**, so Windows SmartScreen will warn
-the first time it runs.
+As with any editor, keep a copy of important PDFs. The Windows build is **not
+code-signed**, so Windows SmartScreen will warn the first time it runs.
 
 ## Installing
 
-Run `PDF-Text-Editor-1.1.0b1-Setup.exe`. It installs for your Windows account
+Run `PDF-Text-Editor-1.1.0-Setup.exe`. It installs for your Windows account
 only (no administrator prompt) unless you choose all users. It adds a Start menu
 entry, and optionally a desktop icon and an "Open with" entry for PDF files; it
 does not change your default PDF program. Uninstall from Windows Settings → Apps.
@@ -28,6 +27,9 @@ folder by hand if you no longer need it.
   signature), and when a damaged PDF had to be repaired to open.
 * **Clear messages** for empty or non-PDF files, locked files, missing folders
   and full disks.
+* **Cut-off PDFs can be saved with a password.** A file that lists pages it
+  never finished writing now gets real empty pages in their place, so saving
+  it (with or without a password) gives a file that opens again.
 
 ## Faster
 

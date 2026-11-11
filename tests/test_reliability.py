@@ -157,6 +157,21 @@ def test_encrypted_save_is_verified():
     assert chk.page_count == 20
 
 
+def test_cut_off_file_saves_with_password():
+    """truncated.pdf lists 20 pages but only 14 were written: the missing ones
+    become empty pages, so new objects cannot take their numbers (O7)."""
+    eng = PdfTextEngine(corpus("truncated.pdf"))
+    assert eng.repaired and eng.page_count == 20
+    text = [eng.doc[i].get_text() for i in range(20)]
+    for opts in ({}, dict(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="pw", owner_pw="pw")):
+        dst = os.path.join(tempfile.mkdtemp(), "out.pdf")
+        eng.save(dst, **opts)
+        chk = pymupdf.open(dst)
+        assert not chk.needs_pass or chk.authenticate("pw")
+        assert chk.page_count == 20 and [p.get_text() for p in chk] == text
+        assert tuple(chk[19].rect) == tuple(eng.doc[19].rect)
+
+
 # ---------------------------------------------------------------- change detection
 def test_stamp_detects_external_change():
     d = tempfile.mkdtemp()

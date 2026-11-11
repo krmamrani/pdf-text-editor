@@ -2125,6 +2125,77 @@ def _html_text(path: str, text: str, color: int, S: float):
     return tmp, tp, (c0 / z, (c1 + 1) / z, r0 / z, (r1 + 1) / z), statistics.median(ys)
 
 
+_REF = re.compile(rb"(?<![\d.])(\d+)\s+(\d+)\s+R\b")
+
+
+def _mend_dangling(doc: pymupdf.Document) -> bool:
+    """Remove links to objects a damaged file no longer has (a cut-off file
+    often still lists pages and page contents that were never written).
+
+    MuPDF shows a missing page as an empty page, but any object added later
+    (by subsetting fonts or by encryption, say) takes the first free number,
+    which is often one of those missing ones: the page tree then points into
+    itself and the saved file cannot be opened. Missing pages become real
+    empty pages of the size MuPDF showed; any other link to a missing object
+    is dropped from an array or set to null. Returns whether anything changed."""
+    n = doc.xref_length()
+    if n < 2:
+        return False
+
+    def gone(m) -> bool:
+        return int(m.group(1)) >= n
+
+    # 1. missing pages: remember where they are and how big MuPDF made them
+    sizes = {}
+    for i in range(doc.page_count):
+        x = doc.page_xref(i)
+        if x >= n:
+            sizes[x] = tuple(doc[i].mediabox)
+    # 2. every other link to a missing object
+    changed = False
+    for x in range(1, n):
+        try:
+            keys = doc.xref_get_keys(x)
+        except Exception:
+            continue
+        for key in keys:
+            if key == "Kids":
+                continue
+            kind, val = doc.xref_get_key(x, key)
+            if kind not in ("xref", "array", "dict") or not any(gone(m) for m in _REF.finditer(val.encode())):
+                continue
+            raw = val.encode()
+            if kind == "xref":
+                new = b"null"
+            elif kind == "array":
+                new = _REF.sub(lambda m: b"" if gone(m) else m.group(0), raw)
+            else:
+                new = _REF.sub(lambda m: b"null" if gone(m) else m.group(0), raw)
+            doc.xref_set_key(x, key, new.decode())
+            changed = True
+    # 3. Kids lists last: the new pages may take the numbers of the missing ones
+    for x in range(1, n):
+        try:
+            kind, val = doc.xref_get_key(x, "Kids")
+        except Exception:
+            continue
+        if kind != "array" or not any(gone(m) for m in _REF.finditer(val.encode())):
+            continue
+        kids = []
+        for m in _REF.finditer(val.encode()):
+            k = int(m.group(1))
+            if k < n:
+                kids.append(f"{k} 0 R")
+                continue
+            box = sizes.get(k, (0, 0, 612, 792))
+            nx = doc.get_new_xref()
+            doc.update_object(nx, "<</Type/Page/Parent %d 0 R/MediaBox[%g %g %g %g]/Resources<<>>>>" % ((x,) + box))
+            kids.append(f"{nx} 0 R")
+        doc.xref_set_key(x, "Kids", "[" + " ".join(kids) + "]")
+        changed = True
+    return changed
+
+
 class PdfTextEngine:
     def __init__(self, data: bytes, password: str | None = None):
         self.password = password
@@ -2161,11 +2232,25 @@ class PdfTextEngine:
         if doc.page_count < 1:
             doc.close()
             raise EditError("This PDF has no pages that can be read. It may be badly damaged.")
+        if scan and doc.is_repaired:
+            self._was_repaired = True
+            try:
+                if _mend_dangling(doc):
+                    mended = pymupdf.open("pdf", doc_bytes(doc))
+                    if mended.page_count == doc.page_count:
+                        doc.close()
+                        doc = mended
+                    else:
+                        mended.close()
+            except Exception:
+                pass  # keep the document as MuPDF repaired it
         return doc
 
     @property
     def repaired(self) -> bool:
         """MuPDF had to rebuild a damaged file: some content may be missing."""
+        if getattr(self, "_was_repaired", False):
+            return True
         try:
             return bool(self.doc.is_repaired)
         except Exception:
