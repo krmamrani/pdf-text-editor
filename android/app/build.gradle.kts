@@ -75,7 +75,8 @@ kotlin {
 }
 
 tasks.configureEach {
-    if (name == "bundleRelease" || name == "assembleRelease") {
+    // Runs before any release output is written, so no AAB/APK without the link can exist.
+    if (name == "preReleaseBuild") {
         doFirst {
             if (sourceUrl.isEmpty() && !allowNoSource) {
                 throw GradleException(
