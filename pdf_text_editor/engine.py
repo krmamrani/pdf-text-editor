@@ -2200,6 +2200,13 @@ class PdfTextEngine:
     def __init__(self, data: bytes, password: str | None = None):
         self.password = password
         self.doc = self._open(data)
+        # The bytes the document is equal to while MuPDF reports no change
+        # since they were read or written (see snapshot). A file from disk
+        # counts only when it opened as it is: not repaired, no password.
+        self._clean: bytes | None = None
+        if not (self.doc.is_repaired or getattr(self, "_was_repaired", False) or self._locked
+                or self.doc.is_encrypted or self.doc.is_dirty):
+            self._clean = data
         self.fonts = FontManager(self.doc)
         self._lines: dict = {}
         self._rules_cache: dict = {}
@@ -2223,7 +2230,10 @@ class PdfTextEngine:
                     pass
         except Exception as e:
             raise EditError(f"This PDF is too damaged to open.\n\nDetails: {e}") from e
-        if doc.needs_pass and not doc.authenticate(self.password or ""):
+        # Read needs_pass only here, before authenticate: PyMuPDF reading it
+        # after a successful authenticate leaves the pages showing no text.
+        self._locked = bool(doc.needs_pass)
+        if self._locked and not doc.authenticate(self.password or ""):
             doc.close()
             raise EditError("Wrong password.")
         if not doc.is_pdf:
@@ -2278,10 +2288,21 @@ class PdfTextEngine:
 
     # ---- document state -------------------------------------------------
     def snapshot(self) -> bytes:
-        return doc_bytes(self.doc)
+        """The document as bytes, for undo and save.
+
+        Writing a large file takes a while (a 90 MB scan: about 0.5 s), so the
+        bytes last read or written are given back again while MuPDF reports no
+        change since. Writing clears that report, so every write of self.doc
+        must go through here."""
+        if self._clean is not None and not self.doc.is_dirty:
+            return self._clean
+        data = doc_bytes(self.doc)
+        self._clean = data if not self.doc.is_dirty else None
+        return data
 
     def restore(self, data: bytes):
         old, self.doc = self.doc, self._open(data, scan=False)
+        self._clean = None if self.doc.is_dirty else data
         self.fonts.reset(self.doc)
         self.invalidate()
         try:
@@ -2308,14 +2329,14 @@ class PdfTextEngine:
         over `path` in one step. On any failure `path` keeps its old content and
         safeio.SaveError explains why."""
         from . import safeio
-        out = self._open(doc_bytes(self.doc), scan=False)
+        out = self._open(self.snapshot(), scan=False)
         try:
             if compact_fonts:
                 try:
                     out.subset_fonts()
                 except Exception:
                     out.close()
-                    out = self._open(doc_bytes(self.doc), scan=False)
+                    out = self._open(self.snapshot(), scan=False)
             try:
                 data = doc_bytes(out, garbage=4, deflate=True, **save_opts)
             except Exception as e:

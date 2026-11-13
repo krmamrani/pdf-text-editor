@@ -41,6 +41,10 @@ folder by hand if you no longer need it.
   copying the file first (500 pages: about 1.2 s down to under 0.1 s for
   that copy). Find is faster, and the first search of a long document shows
   which page it is reading.
+* Large scanned files: adding text, undo and redo are quicker, because the
+  undo list no longer rewrites a copy of the document when nothing has
+  changed since the last one (on the test file, adding text went from about
+  0.4 s to about 0.2–0.3 s; undo and redo saving about 0.1–0.2 s each).
 * The window appears much sooner on high-DPI screens: the first layout and paint
   went from about 19 seconds to about 1 second on the test machine.
 

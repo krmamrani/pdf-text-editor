@@ -157,6 +157,59 @@ def test_encrypted_save_is_verified():
     assert chk.page_count == 20
 
 
+def test_snapshot_reuse_always_matches_the_document():
+    """snapshot() hands back the last bytes while MuPDF reports no change:
+    after any mix of edits, restores, saves and plain reading, the bytes must
+    always hold exactly what the document shows."""
+    import random
+    from pdf_text_editor.engine import doc_bytes
+
+    def state(doc):
+        return [(tuple(p.rect), p.rotation, p.get_text(), len(list(p.annots()))) for p in doc]
+
+    rnd = random.Random(7)
+    for name in ("text20.pdf", "scan_hires.pdf", "forms_annots.pdf", "truncated.pdf", "password.pdf"):
+        try:
+            eng = PdfTextEngine(corpus(name), password="test" if name == "password.pdf" else None)
+        except EditError:
+            continue
+        kept = [eng.snapshot()]
+        for step in range(25):
+            op = rnd.choice(("text", "rotate", "annot", "restore", "save", "read", "snap"))
+            pno = rnd.randrange(eng.page_count)
+            if op == "text":
+                eng.doc[pno].insert_text((60, 60 + 8 * step), f"step {step}")
+            elif op == "rotate":
+                eng.doc[pno].set_rotation((eng.doc[pno].rotation + 90) % 360)
+            elif op == "annot":
+                eng.doc[pno].add_highlight_annot(pymupdf.Rect(50, 50, 120, 62))
+            elif op == "restore":
+                eng.restore(rnd.choice(kept))
+            elif op == "save":
+                eng.save(os.path.join(tempfile.mkdtemp(), "s.pdf"))
+            elif op == "read":
+                eng.lines(pno)
+                eng.doc[pno].get_pixmap(dpi=20)
+            data = eng.snapshot()
+            kept.append(data)
+            chk = pymupdf.open("pdf", data)
+            if chk.needs_pass:
+                chk.authenticate("test")
+            assert state(chk) == state(eng.doc), (name, step, op)
+            fresh = pymupdf.open("pdf", doc_bytes(eng.doc))
+            if fresh.needs_pass:
+                fresh.authenticate("test")
+            assert state(fresh) == state(chk), (name, step, op)
+
+
+def test_password_file_shows_its_text():
+    """PyMuPDF blanks the pages if needs_pass is read after authenticate."""
+    eng = PdfTextEngine(corpus("password.pdf"), password="test")
+    assert "Secret - page 1" in eng.doc[0].get_text()
+    assert "Secret - page 1" in eng.doc[0].get_text()  # stays after a second read
+    assert any("Secret" in ln.text for ln in eng.lines(0))
+
+
 def test_cut_off_file_saves_with_password():
     """truncated.pdf lists 20 pages but only 14 were written: the missing ones
     become empty pages, so new objects cannot take their numbers (O7)."""
