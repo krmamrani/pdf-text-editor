@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="empty_title">عدّل نصوص ملفات PDF</string>
+    <string name="empty_body">افتح ملف PDF لتغيير سطر نصي أو إضافة نص جديد أو توقيعه. يبقى ملفك على هذا الجهاز ولا يتغيّر أبدًا: تُحفظ التعديلات في نسخة جديدة.</string>
+    <string name="open_pdf">فتح ملف PDF</string>
+    <string name="mode_view">عرض</string>
+    <string name="mode_edit">تعديل</string>
+    <string name="mode_add">إضافة نص</string>
+    <string name="mode_sign">توقيع</string>
+    <string name="hint_view">مرّر للقراءة. اختر «تعديل» لتغيير سطر.</string>
+    <string name="hint_edit">اضغط على سطر نصي لتغييره.</string>
+    <string name="hint_add">اضغط حيث يبدأ النص الجديد.</string>
+    <string name="hint_sign">ارسم توقيعك</string>
+    <string name="hint_place_sign">اضغط حيث تريد وضع التوقيع.</string>
+    <string name="no_line">لا يوجد سطر نصي هنا. اضغط على النص مباشرة.</string>
+    <string name="edit_line_title">تغيير السطر</string>
+    <string name="add_text_title">إضافة نص</string>
+    <string name="text_hint">النص</string>
+    <string name="size_hint">الحجم (نقطة)</string>
+    <string name="find">بحث</string>
+    <string name="not_found">لا توجد نتائج</string>
+    <plurals name="found">
+        <item quantity="zero">%d نتيجة</item>
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="two">نتيجتان</item>
+        <item quantity="few">%d نتائج</item>
+        <item quantity="many">%d نتيجة</item>
+        <item quantity="other">%d نتيجة</item>
+    </plurals>
+    <string name="undo">تراجع</string>
+    <string name="redo">إعادة</string>
+    <string name="save_copy">حفظ نسخة</string>
+    <string name="share">مشاركة النسخة المعدّلة</string>
+    <string name="zoom_in">تكبير</string>
+    <string name="zoom_out">تصغير</string>
+    <string name="about">حول التطبيق</string>
+    <string name="about_text">الإصدار %1$s\n\nيعدّل نصوص ملفات PDF على جهازك. لا يُرفع أي شيء ولا تُجمع أي بيانات.\n\nمبني على MuPDF من Artifex Software بترخيص GNU AGPL v3. الشيفرة المصدرية لهذا التطبيق متاحة على:\n%2$s</string>
+    <string name="ok">حسنًا</string>
+    <string name="cancel">إلغاء</string>
+    <string name="clear">مسح</string>
+    <string name="discard">تجاهل</string>
+    <string name="discard_title">تجاهل التعديلات؟</string>
+    <string name="discard_message">لم تُحفظ تعديلاتك في نسخة بعد.</string>
+    <string name="password_title">كلمة المرور</string>
+    <string name="password_message">هذا الملف محمي. أدخل كلمة المرور لفتحه.</string>
+    <string name="password_wrong">كلمة المرور غير صحيحة. حاول مرة أخرى.</string>
+    <string name="password_hint">كلمة المرور</string>
+    <string name="not_pdf">هذا الملف ليس PDF.</string>
+    <string name="open_failed">تعذّر فتح الملف: %1$s</string>
+    <string name="edit_failed">تعذّر إجراء التعديل: %1$s</string>
+    <string name="save_failed">تعذّر حفظ النسخة: %1$s</string>
+    <string name="saved">تم حفظ النسخة</string>
+    <string name="page_n">الصفحة %1$d</string>
+</resources>

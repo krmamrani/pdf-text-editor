@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">PDF Text Editor</string>
+    <string name="empty_title">Edit the text in your PDFs</string>
+    <string name="empty_body">Open a PDF to change a line of text, add new text or sign it. Your file stays on this device and is never changed: edits are saved as a new copy.</string>
+    <string name="open_pdf">Open PDF</string>
+    <string name="mode_view">View</string>
+    <string name="mode_edit">Edit</string>
+    <string name="mode_add">Add text</string>
+    <string name="mode_sign">Sign</string>
+    <string name="hint_view">Scroll to read. Choose Edit to change a line.</string>
+    <string name="hint_edit">Tap a line of text to change it.</string>
+    <string name="hint_add">Tap where the new text should start.</string>
+    <string name="hint_sign">Draw your signature</string>
+    <string name="hint_place_sign">Tap where the signature should go.</string>
+    <string name="no_line">No text line there. Tap directly on the text.</string>
+    <string name="edit_line_title">Change line</string>
+    <string name="add_text_title">Add text</string>
+    <string name="text_hint">Text</string>
+    <string name="size_hint">Size (pt)</string>
+    <string name="find">Find</string>
+    <string name="not_found">Not found</string>
+    <plurals name="found">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="save_copy">Save a copy</string>
+    <string name="share">Share edited copy</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="about">About</string>
+    <string name="about_text">Version %1$s\n\nEdits the text of PDF files on your device. Nothing is uploaded and no data is collected.\n\nBuilt with MuPDF (Artifex Software), licensed under the GNU AGPL v3. The source code of this app is available at:\n%2$s</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="discard">Discard</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_message">Your edits have not been saved as a copy yet.</string>
+    <string name="password_title">Password</string>
+    <string name="password_message">This PDF is protected. Enter its password to open it.</string>
+    <string name="password_wrong">That password is not correct. Try again.</string>
+    <string name="password_hint">Password</string>
+    <string name="not_pdf">This file is not a PDF.</string>
+    <string name="open_failed">Could not open the file: %1$s</string>
+    <string name="edit_failed">The edit could not be made: %1$s</string>
+    <string name="save_failed">Could not save the copy: %1$s</string>
+    <string name="saved">Copy saved</string>
+    <string name="page_n">Page %1$d</string>
+</resources>
