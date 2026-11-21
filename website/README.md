@@ -1,10 +1,15 @@
-# Download website
+# Website: online editor and Windows download
 
-A plain static site (HTML and CSS, no build step, no JavaScript, no cookies) for
-downloading the Windows app, with guides that give AdSense reviewers real content.
+A plain static site (no build step, no cookies) with a free online PDF editor,
+the Windows app download, and guides that give AdSense reviewers real content.
+Only the editor page uses JavaScript.
 
 ```
 index.html            home: features, download, FAQ
+editor/               free online editor (runs fully in the browser, nothing uploaded)
+  editor.js           the editor; pdf.js draws pages, pdf-lib writes the result
+  vendor/             pdf.js 4.10.38 (Apache-2.0) and pdf-lib 1.17.1 (MIT), with
+                      their licence files; served from this site, no CDN
 guides/               4 how-to guides + index
 release-notes.html
 privacy.html          includes the advertising section AdSense requires
@@ -47,7 +52,23 @@ Nothing here has been published, registered or signed up for.
      already says consent is asked there.
    * AdSense policy: never place ads so they look like the download button, and
      never ask people to click ads.
+   * On the editor page, put ads only below the editor (where it says
+     `AdSense slot`), never in the toolbar or between the pages.
 7. **Privacy page.** Remove the Advertising section if you don't run ads.
+
+## Online editor: what it does and doesn't do
+
+It opens a PDF, draws it with pdf.js, and keeps every change as a list of
+items. Download rebuilds the file with pdf-lib, checks that it opens with the
+right page count, and saves `<name>-edited.pdf`. Tested in the browser with
+generated sample files: edit text (font, bold and colour taken from the
+original; background colour sampled), add text, highlight, white-out,
+signature, rotate, reorder, delete and merge pages, undo and redo, find, zoom,
+rotated pages, and a 375 px phone width.
+
+Limits, also stated on the page: changed text is covered and rewritten, so the
+old words stay in the file; standard fonts only; Latin characters only for
+typing; no password-protected PDFs and no form filling.
 
 ## Updating for a new version
 

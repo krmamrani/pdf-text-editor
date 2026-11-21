@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online PDF Editor</title>
+<meta name="description" content="Edit a PDF in your browser for free: change text, add text, highlight, sign, and rotate, reorder, delete or merge pages. Your file is never uploaded.">
+<link rel="icon" href="../assets/img/icon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="editor.css">
+<!-- AdSense: after Google approves the site, paste the same script tag as on the home page here. -->
+<script src="vendor/pdf-lib.min.js" defer></script>
+<script type="module" src="editor.js"></script>
+</head>
+<body class="editor-page">
+<a class="skip" href="#ed-main">Skip to the editor</a>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/img/icon-32.png" alt="" width="32" height="32">PDF Text Editor</a>
+    <nav class="top" aria-label="Main">
+      <a href="index.html" aria-current="page">Edit online</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../index.html#faq">FAQ</a>
+      <a href="../index.html#download">Windows app</a>
+    </nav>
+  </div>
+</header>
+
+<main id="ed-main">
+  <div class="ed-bar" role="toolbar" aria-label="Editor tools">
+    <div class="ed-group">
+      <label class="ed-btn primary" title="Open a PDF (Ctrl+O)">
+        <input type="file" id="ed-open" accept="application/pdf,.pdf" hidden>Open PDF
+      </label>
+      <button class="ed-btn" id="ed-download" disabled title="Download the edited PDF (Ctrl+S)">Download</button>
+    </div>
+    <div class="ed-group" id="ed-tools" aria-label="Tool">
+      <button class="ed-btn tool" data-tool="select" aria-pressed="true" title="Select, move, resize (V)">Select</button>
+      <button class="ed-btn tool" data-tool="edit" aria-pressed="false" title="Click a line of text to change it (E)">Edit text</button>
+      <button class="ed-btn tool" data-tool="text" aria-pressed="false" title="Click to add new text (T)">Add text</button>
+      <button class="ed-btn tool" data-tool="highlight" aria-pressed="false" title="Drag to highlight (H)">Highlight</button>
+      <button class="ed-btn tool" data-tool="whiteout" aria-pressed="false" title="Drag to cover an area with white (W)">White-out</button>
+      <button class="ed-btn" id="ed-sign" disabled title="Draw your signature and place it">Sign</button>
+    </div>
+    <div class="ed-group">
+      <button class="ed-btn icon" id="ed-undo" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button class="ed-btn icon" id="ed-redo" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+      <button class="ed-btn icon" id="ed-zoom-out" disabled title="Zoom out" aria-label="Zoom out">−</button>
+      <span id="ed-zoom" class="ed-zoom">100%</span>
+      <button class="ed-btn icon" id="ed-zoom-in" disabled title="Zoom in" aria-label="Zoom in">+</button>
+    </div>
+    <div class="ed-group">
+      <input type="search" id="ed-find" placeholder="Find text" disabled aria-label="Find text">
+      <span id="ed-find-count" class="ed-zoom" aria-live="polite"></span>
+      <label class="ed-btn" title="Add the pages of another PDF at the end">
+        <input type="file" id="ed-merge" accept="application/pdf,.pdf" hidden disabled>Add PDF
+      </label>
+    </div>
+  </div>
+
+  <div class="ed-props" id="ed-props" hidden>
+    <label>Font
+      <select id="ed-font">
+        <option value="sans">Sans (Helvetica)</option>
+        <option value="serif">Serif (Times)</option>
+        <option value="mono">Mono (Courier)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="ed-bold"> Bold</label>
+    <label>Size <input type="number" id="ed-size" min="4" max="144" step="0.5" value="12"></label>
+    <label>Color <input type="color" id="ed-color" value="#000000"></label>
+    <button class="ed-btn" id="ed-delete" title="Delete the selected item (Delete)">Delete</button>
+  </div>
+
+  <div class="ed-status" id="ed-status" role="status" aria-live="polite"></div>
+
+  <div class="ed-work" id="ed-work">
+    <div class="ed-drop" id="ed-drop">
+      <h1>Edit a PDF online, free</h1>
+      <p>Drop a PDF here, or choose <strong>Open PDF</strong>. Change text, add text, highlight, sign, and
+        rotate, reorder, delete or merge pages, then download the result.</p>
+      <p class="ed-private"><strong>Your file never leaves your device.</strong> Everything happens in this
+        browser tab. Nothing is uploaded.</p>
+      <label class="btn">
+        <input type="file" id="ed-open2" accept="application/pdf,.pdf" hidden>Choose a PDF
+      </label>
+    </div>
+    <div class="ed-pages" id="ed-pages" hidden></div>
+  </div>
+</main>
+
+<dialog id="ed-sign-dlg" class="ed-dlg" aria-labelledby="ed-sign-title">
+  <form method="dialog">
+    <h2 id="ed-sign-title">Draw your signature</h2>
+    <canvas id="ed-sign-pad" width="600" height="220" aria-label="Signature pad"></canvas>
+    <div class="ed-dlg-row">
+      <button type="button" class="ed-btn" id="ed-sign-clear">Clear</button>
+      <span class="ed-grow"></span>
+      <button value="cancel" class="ed-btn">Cancel</button>
+      <button value="ok" class="ed-btn primary" id="ed-sign-ok">Place it</button>
+    </div>
+    <p class="small">After <em>Place it</em>, click on the page where the signature goes.</p>
+  </form>
+</dialog>
+
+<!-- AdSense slot (editor page, below the editor): add an ad unit here only after approval.
+     Never put ads inside the toolbar or between the pages. -->
+
+<section class="alt">
+  <div class="wrap narrow">
+    <h2>How to edit a PDF here</h2>
+    <ol>
+      <li><strong>Open</strong> your PDF with <em>Open PDF</em>, or drag it onto the page.</li>
+      <li><strong>Change text:</strong> choose <em>Edit text</em>, click a line, type, and press Enter.
+        The old words are covered and your words are written in their place, in a similar font.</li>
+      <li><strong>Add text:</strong> choose <em>Add text</em> and click where it goes.</li>
+      <li><strong>Highlight or white-out:</strong> choose the tool and drag over the area.</li>
+      <li><strong>Sign:</strong> choose <em>Sign</em>, draw with your mouse or finger, then click on the page.</li>
+      <li><strong>Pages:</strong> each page has buttons to rotate, move up or down, or delete it.
+        <em>Add PDF</em> puts another file's pages at the end.</li>
+      <li><strong>Select</strong> lets you move, resize or delete anything you added.
+        Then choose <em>Download</em>.</li>
+    </ol>
+    <h2>Private by design</h2>
+    <p>The editor runs in your browser with open-source PDF libraries (pdf.js and pdf-lib). Your file is
+      read and written on your own device and is never sent to this website or anyone else. Closing the tab
+      discards everything, so download your file before you leave.</p>
+    <h2>What it can't do yet</h2>
+    <ul>
+      <li>New and changed text uses the standard PDF fonts (Helvetica, Times, Courier), so it may not match
+        the original font exactly. Only Latin letters are supported for typing for now; Arabic and other
+        scripts can't be typed yet.</li>
+      <li>Changed text is covered with a box and rewritten, so the old words are still inside the file
+        underneath. Don't use it to remove private information.</li>
+      <li>Password-protected PDFs and form fields can't be edited online.</li>
+    </ul>
+    <p>The <a href="../index.html#download">Windows app</a> does all of this: it replaces the text itself,
+      uses the original fonts, types Arabic, fills forms and opens protected files.</p>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="../guides/index.html">Guides</a>
+      <a href="../release-notes.html">Release notes</a>
+      <a href="../privacy.html">Privacy</a>
+      <a href="../terms.html">Terms</a>
+      <a href="vendor/LICENSE-pdfjs.txt">pdf.js licence</a>
+      <a href="vendor/LICENSE-pdf-lib.txt">pdf-lib licence</a>
+    </nav>
+    <p>PDF Text Editor · Edit PDFs online or offline. Files are never uploaded.</p>
+  </div>
+</footer>
+</body>
+</html>

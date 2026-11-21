@@ -1,0 +1,122 @@
+/* Online editor. Colours come from ../assets/style.css tokens. */
+:root {
+  --page-shadow: 0 2px 12px rgba(10, 20, 40, .18);
+  --hl: rgba(255, 214, 0, .4);
+  --sel: #1f5fbf;
+  --hit: rgba(31, 95, 191, .12);
+}
+
+.ed-bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.ed-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ed-btn {
+  font: inherit; font-size: .9rem; line-height: 1.2;
+  padding: 7px 12px; min-height: 36px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.ed-btn:hover:not(:disabled) { border-color: var(--accent); }
+.ed-btn:disabled, .ed-btn.disabled { opacity: .45; cursor: default; }
+.ed-btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 650; }
+.ed-btn.icon { width: 36px; justify-content: center; padding: 0; font-size: 1.1rem; }
+.ed-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 650; }
+.ed-btn:focus-visible, .ed-bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ed-zoom { font-size: .85rem; color: var(--muted); min-width: 3.2em; text-align: center; }
+#ed-find {
+  font: inherit; font-size: .9rem; padding: 7px 10px; min-height: 36px; width: 160px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text);
+}
+
+.ed-props {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  padding: 6px 16px; font-size: .88rem;
+  background: var(--accent-soft); border-bottom: 1px solid var(--line);
+}
+.ed-props[hidden] { display: none; }
+.ed-props label { display: inline-flex; align-items: center; gap: 6px; }
+.ed-props select, .ed-props input[type=number] {
+  font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); color: var(--text);
+}
+.ed-props input[type=number] { width: 4.5em; }
+.ed-props input[type=color] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+
+.ed-status { min-height: 0; padding: 0 16px; font-size: .9rem; }
+.ed-status:not(:empty) { padding: 8px 16px; background: var(--note); border-bottom: 1px solid var(--note-line); }
+.ed-status.error:not(:empty) { background: #fde8e8; border-color: #e5a0a0; color: #6b1515; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ed-status.error:not(:empty) { background: #3a1c1c; border-color: #7a3434; color: #f5c6c6; }
+}
+
+.ed-work { min-height: 70vh; padding: 20px 16px 40px; overflow-x: auto; }
+.ed-work.dragging { outline: 3px dashed var(--accent); outline-offset: -10px; }
+
+.ed-drop {
+  max-width: 640px; margin: 6vh auto; text-align: center;
+  padding: 36px 24px; border: 2px dashed var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.ed-drop h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.ed-drop .btn { cursor: pointer; }
+.ed-private { color: var(--muted); }
+
+.ed-pages { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.ed-pages[hidden] { display: none; }
+.ed-pagewrap { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; }
+.ed-pagebar { display: flex; gap: 4px; align-items: center; font-size: .82rem; color: var(--muted); }
+.ed-pagebar .ed-btn { min-height: 30px; padding: 3px 9px; font-size: .82rem; }
+.ed-pagebar .ed-btn.icon { width: 30px; }
+.ed-page {
+  position: relative; background: #fff; box-shadow: var(--page-shadow);
+  user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y;
+}
+.ed-page canvas { display: block; width: 100%; height: 100%; }
+.ed-layer { position: absolute; inset: 0; overflow: hidden; }
+
+.ed-page[data-tool="text"], .ed-page[data-tool="highlight"], .ed-page[data-tool="whiteout"],
+.ed-page[data-tool="place"] { cursor: crosshair; touch-action: none; }
+.ed-page[data-tool="edit"] .ed-hit { cursor: text; }
+.ed-hit { position: absolute; border-radius: 2px; }
+.ed-page[data-tool="edit"] .ed-hit:hover { background: var(--hit); outline: 1px solid var(--sel); }
+.ed-find-hit { position: absolute; background: rgba(255, 140, 0, .35); outline: 1px solid #e07800; pointer-events: none; }
+.ed-find-hit.current { background: rgba(255, 90, 0, .55); }
+
+.ed-obj { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.ed-obj.text { white-space: pre; line-height: 1; }
+.ed-obj.cover { pointer-events: none; }
+.ed-obj.img img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.ed-page[data-tool="select"] .ed-obj:not(.cover) { cursor: move; }
+.ed-obj.selected { outline: 2px solid var(--sel); outline-offset: 1px; }
+.ed-handle {
+  position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px;
+  background: var(--sel); border: 2px solid #fff; border-radius: 50%; cursor: nwse-resize;
+}
+.ed-input {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 5;
+  white-space: pre; line-height: 1; min-width: 1ch; outline: 2px solid var(--sel);
+  background: rgba(255, 255, 255, .92); padding: 0; margin: 0; border: 0; cursor: text;
+}
+.ed-drag { position: absolute; border: 1px dashed var(--sel); pointer-events: none; }
+
+.ed-dlg {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); padding: 18px; max-width: calc(100vw - 32px);
+}
+.ed-dlg::backdrop { background: rgba(0, 0, 0, .45); }
+#ed-sign-pad {
+  display: block; width: 600px; max-width: 100%; height: auto; aspect-ratio: 600 / 220;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair;
+}
+.ed-dlg-row { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+.ed-grow { flex: 1; }
+
+@media (max-width: 640px) {
+  .ed-bar { gap: 6px; padding: 6px 10px; position: static; }
+  #ed-find { width: 120px; }
+  .ed-work { padding: 12px 8px 30px; }
+}
