@@ -275,6 +275,25 @@ def test_signed_document_detected():
     assert not PdfTextEngine(corpus("text20.pdf")).signatures()
 
 
+def test_markup_comment_shows_only_the_marked_words():
+    """The Annotate list used to read the padded annotation rect and showed
+    neighbouring letters ("n Monday 2", "Thank you for March at 9:00 i")."""
+    from pdf_text_editor import tools
+    for rotation in (0, 90):
+        doc = pymupdf.open()
+        page = doc.new_page()
+        page.insert_text((72, 100), "Thank you. Please come in on Monday 2", fontsize=12)
+        page.insert_text((72, 116), "March at 9:00 in room 4, and pay 2,400 MAD, thanks.", fontsize=12)
+        page.add_highlight_annot(page.search_for("Monday 2") + page.search_for("March at 9:00"))
+        page.add_underline_annot(page.search_for("2,400 MAD"))
+        page.add_strikeout_annot(page.search_for("room 4"))
+        page.set_rotation(rotation)
+        eng = PdfTextEngine(doc.tobytes())
+        got = {a["type"]: a["marked"] for a in tools.list_annots(eng, 0)}
+        assert got == {"Highlight": "Monday 2 March at 9:00", "Underline": "2,400 MAD",
+                       "StrikeOut": "room 4"}, (rotation, got)
+
+
 # ---------------------------------------------------------------- engine resources
 def test_restore_closes_previous_document():
     eng = PdfTextEngine(corpus("text20.pdf"))

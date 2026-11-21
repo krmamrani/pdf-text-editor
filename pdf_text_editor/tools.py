@@ -355,21 +355,62 @@ _KINDS = {"Highlight": "Highlight", "Underline": "Underline", "StrikeOut": "Stri
           "Caret": "Insert mark", "Redact": "Redaction", "Sound": "Sound"}
 
 
+MARKUP_TYPES = ("Highlight", "Underline", "StrikeOut", "Squiggly")
+
+
+def _markup_quads(a) -> list:
+    """The rects of a text-markup annotation's quads (one per marked line
+    piece); falls back to the annotation rect."""
+    v = a.vertices or []
+    quads = [pymupdf.Quad(v[i:i + 4]).rect for i in range(0, len(v) - 3, 4)]
+    return [q for q in quads if not q.is_empty] or [pymupdf.Rect(a.rect)]
+
+
+def _marked_text(raw: dict, quads: list) -> str:
+    """The characters whose centre lies inside one of the quads, in reading
+    order, one line piece per line. The annotation rect is padded, so reading
+    the whole rect also picks up letters and words around the marked text."""
+    pieces = []
+    for block in raw.get("blocks", ()):
+        for line in block.get("lines", ()):
+            got = []
+            for span in line.get("spans", ()):
+                for ch in span.get("chars", ()):
+                    x0, y0, x1, y1 = ch["bbox"]
+                    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+                    if any(q.x0 <= cx <= q.x1 and q.y0 <= cy <= q.y1 for q in quads):
+                        got.append(ch["c"])
+            if got:
+                pieces.append("".join(got))
+    return " ".join(" ".join(pieces).split())
+
+
 def list_annots(eng: PdfTextEngine, pno: int) -> list:
     """The page's comments: [{"xref", "type", "kind", "rect" (unrotated),
-    "content", "author", "color"}]. Links, form fields and pop-ups are left
-    out."""
+    "content", "author", "color", "marked"}]. "marked" is the text under a
+    highlight, underline, strike-out or squiggly ("" for other kinds). Links,
+    form fields and pop-ups are left out."""
     page = eng.doc[pno]
     out = []
+    raw = None
     with _unrotated(page):
         for a in page.annots():
             typ = a.type[1]
             if typ in ("Popup", "Widget", "Link"):
                 continue
             info = a.info or {}
+            marked = ""
+            if typ in MARKUP_TYPES:
+                try:
+                    if raw is None:
+                        raw = page.get_text("rawdict")
+                    marked = _marked_text(raw, _markup_quads(a))
+                except Exception:
+                    marked = ""
             out.append({"xref": a.xref, "type": typ, "kind": _KINDS.get(typ, typ),
                         "rect": pymupdf.Rect(a.rect), "content": info.get("content", ""),
-                        "author": info.get("title", ""), "color": (a.colors or {}).get("stroke")})
+                        "author": info.get("title", ""), "color": (a.colors or {}).get("stroke"),
+                        "marked": marked})
     out.sort(key=lambda d: (round(d["rect"].y0), d["rect"].x0))
     return out
 

@@ -20,7 +20,7 @@ from tkinter import colorchooser, filedialog, messagebox, ttk
 import pymupdf
 
 from . import tools, ui
-from .engine import EditError, TextFormat, _unrotated, family_key, has_family
+from .engine import EditError, TextFormat, family_key, has_family
 
 APP_NAME = "PDF Text Editor"
 HOVER = ui.ACCENT
@@ -61,7 +61,6 @@ MARKUP_SHAPES = ("rect", "ellipse", "line", "arrow")
 BOX_TOOLS = ("rect", "ellipse", "line", "arrow", "image", "redact", "crop")   # drag a box or a line
 SHAPE_COLOR = (0.85, 0.1, 0.1)
 MARKUP = ("highlight", "underline", "strike")
-MARKUP_TYPES = ("Highlight", "Underline", "StrikeOut", "Squiggly")
 COMMENT_COLORS = ["#ffeb3b", "#8be38b", "#7fd6f5", "#f7a1c4", "#e53935", "#1e5bd8", "#000000"]
 INK_DONE_MS = 900                            # a pause this long ends a drawing
 DOUBLE_CLICK = 0.5                           # seconds: a second click this soon is part of a double click
@@ -907,14 +906,7 @@ class ToolPanels:
             return 1.5
 
     def _annot_text(self, a) -> str:
-        text = a["content"] or ""
-        if not text and a["type"] in MARKUP_TYPES and self.engine:
-            try:
-                page = self.engine.doc[self.pno]
-                with _unrotated(page):
-                    text = page.get_textbox(a["rect"])
-            except Exception:
-                text = ""
+        text = a["content"] or a.get("marked") or ""
         text = " ".join(text.split())
         return text if len(text) <= 80 else text[:78] + "…"
 
