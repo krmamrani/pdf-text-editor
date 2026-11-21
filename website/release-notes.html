@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release Notes 1.1.0</title>
+<meta name="description" content="What's new in PDF Text Editor 1.1.0: safer saving, crash recovery, printing, a faster window and a new layout.">
+<link rel="icon" href="assets/img/icon-32.png" type="image/png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/img/icon-32.png" alt="" width="32" height="32">PDF Text Editor</a>
+    <nav class="top" aria-label="Main">
+      <a href="index.html#features">Features</a>
+      <a href="guides/index.html">Guides</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="index.html#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap narrow">
+  <article class="guide">
+    <h1 style="margin-top:32px">PDF Text Editor 1.1.0</h1>
+
+    <h2>Your work is safer</h2>
+    <ul>
+      <li><strong>Saving can no longer damage a file.</strong> The app writes to a temporary file in the same
+        folder, reads it back, checks the pages and text, and only then replaces the original.</li>
+      <li><strong>Crash recovery.</strong> Unsaved changes are copied to the app's own folder 20 seconds after
+        you stop editing, and offered back after a crash or power cut. Password-protected PDFs are never copied.</li>
+      <li><strong>Warnings before harm:</strong> before saving over a file another program changed, before the
+        first change to a digitally signed PDF, and when a damaged PDF had to be repaired to open.</li>
+      <li><strong>Clear messages</strong> for empty or non-PDF files, locked files, missing folders and full disks.</li>
+      <li>Cut-off PDFs that list pages they never finished writing can now be saved, with or without a password.</li>
+    </ul>
+
+    <h2>Faster</h2>
+    <ul>
+      <li>Turning a page, zooming and editing no longer freeze the window for about 1.5 seconds.</li>
+      <li>Long documents: each edit and each save no longer spend a second or more copying the file first.</li>
+      <li>Find is faster, and the first search of a long document shows which page it is reading.</li>
+      <li>Large scanned files: adding text, undo and redo are quicker.</li>
+      <li>Undo steps are kept compressed, so long sessions use less memory.</li>
+      <li>On high-DPI screens the window appears much sooner.</li>
+    </ul>
+
+    <h2>New</h2>
+    <ul>
+      <li><strong>Printing</strong> with Windows' print dialog (<kbd>Ctrl+P</kbd>). It prints the document as it
+        is now, unsaved changes included.</li>
+      <li><strong>New layout</strong> with mode tabs: File, Edit, Annotate, Pages, Forms, Tools
+        (<kbd>Ctrl+1</kbd> to <kbd>Ctrl+6</kbd>).</li>
+      <li>Light and dark themes.</li>
+      <li><strong>Export diagnostics</strong> for support requests: logs and system facts only, never your
+        documents. Nothing is sent anywhere.</li>
+    </ul>
+
+    <h2>Known limits</h2>
+    <ul>
+      <li>No comparing two PDFs, no creating new form fields, and no certificate (digital ID) signatures.</li>
+      <li>Printing sends each page as a picture (up to 300 dpi), so very fine print can look slightly softer.</li>
+      <li>Saving a very large document (500 pages) takes about a second, because each save is checked before
+        it replaces the original.</li>
+      <li>Opening the window takes several seconds on some PCs.</li>
+      <li>The installer is not code-signed yet, so Windows SmartScreen warns the first time.</li>
+    </ul>
+
+    <p><a class="btn" href="index.html#download">Download 1.1.0</a></p>
+  </article>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="guides/index.html">Guides</a>
+      <a href="release-notes.html" aria-current="page">Release notes</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+    </nav>
+    <p>PDF Text Editor · Windows desktop app for editing PDFs offline.</p>
+  </div>
+</footer>
+</body>
+</html>
