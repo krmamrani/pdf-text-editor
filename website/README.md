@@ -10,7 +10,7 @@ editor/               free online editor (runs fully in the browser, nothing upl
   editor.js           the editor; pdf.js draws pages, pdf-lib writes the result
   vendor/             pdf.js 4.10.38 (Apache-2.0) and pdf-lib 1.17.1 (MIT), with
                       their licence files; served from this site, no CDN
-guides/               4 how-to guides + index
+guides/               8 how-to guides + index (4 for the app, 4 for the online editor)
 release-notes.html
 privacy.html          includes the advertising section AdSense requires
 terms.html
@@ -53,7 +53,7 @@ Nothing here has been published, registered or signed up for.
    recommended before running ads.
 6. **AdSense.**
    * Apply at adsense.google.com once the site is live on the domain. Approval
-     needs original, useful content: the four guides are a start; more guides help.
+     needs original, useful content: there are eight guides; more always help.
    * Paste the AdSense script where index.html says `AdSense:` (and in the same
      place on the other pages), and ad units where it says `AdSense slot`.
    * Add an `ads.txt` file at the site root with the line AdSense gives you
