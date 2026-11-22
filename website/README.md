@@ -16,7 +16,8 @@ privacy.html          includes the advertising section AdSense requires
 terms.html
 assets/style.css      light and dark (follows the visitor's system), phone to desktop
 assets/img/           screenshots (webp) and icons
-downloads/            NOT committed (gitignored): put the installer here for local preview
+downloads/            NOT committed (gitignored); not used now: the paid installer is
+                      delivered by Lemon Squeezy
 ```
 
 Preview locally: `python -m http.server 8000` inside `website/`, then open
@@ -31,11 +32,21 @@ Nothing here has been published, registered or signed up for.
 2. **AGPL.** The app uses MuPDF/PyMuPDF (AGPL-3.0). Offering it for download
    means either publishing the app's full source (and linking it from terms.html),
    or buying a commercial licence from Artifex. Decide this before going live.
-3. **Hosting the installer.** The installer is about 46 MB. Cloudflare Pages
-   allows at most 25 MB per file, so host the site there (or on GitHub Pages /
-   Netlify) and put the installer on **GitHub Releases** (up to 2 GB per file).
-   Then change the two `downloads/PDF-Text-Editor-1.1.0-Setup.exe` links in
-   index.html to the Release asset URL.
+3. **Selling the app (9.90 USD, Lemon Squeezy).** The Windows app is paid
+   only; the online editor stays free with ads. The site never hosts the
+   installer: Lemon Squeezy stores it and sends the buyer the download link.
+   * Open a Lemon Squeezy account and store (identity check and payout details
+     are yours to do). Create a product at 9.90 USD, single payment, and upload
+     `PDF-Text-Editor-1.1.0-Setup.exe` as its file.
+   * Copy the product's checkout link into index.html, replacing
+     `https://[your-store].lemonsqueezy.com/buy/[product-id]`.
+   * Check the refund (14 days) and "updates to 1.x included" wording in
+     terms.html and the FAQ against what you actually offer.
+   * Lemon Squeezy is the merchant of record, so it collects VAT and sales
+     tax. Fees are about 5% + 0.50 USD per sale (check current rates).
+   * Selling an AGPL app is allowed, but every buyer may get the source and
+     share it, including for free. A commercial MuPDF licence from Artifex
+     avoids that (see point 2).
 4. **Domain.** AdSense wants a site on your own domain (about 10–15 USD a year).
 5. **Code signing.** Unsigned downloads get SmartScreen warnings, and some ad
    networks and browsers treat unsigned .exe downloads with suspicion. Signing is
