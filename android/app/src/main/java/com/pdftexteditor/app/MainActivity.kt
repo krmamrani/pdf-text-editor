@@ -29,7 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +61,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var empty: View
     private lateinit var hint: TextView
     private lateinit var progress: LinearProgressIndicator
-    private lateinit var modes: MaterialButtonToggleGroup
+    private lateinit var modes: BottomNavigationView
+    private lateinit var content: View
+    private var bottomInset = 0
 
     private var mode = Mode.VIEW
     private var signature: SignatureView? = null
@@ -84,10 +86,13 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         val root = findViewById<View>(R.id.root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
-            )
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            // Without the keyboard, the bottom inset goes to whichever view is at the bottom,
+            // so the mode bar's colour reaches behind the gesture bar.
+            v.setPadding(bars.left, bars.top, bars.right, ime)
+            bottomInset = if (ime > 0) 0 else bars.bottom
+            applyBottomInset()
             WindowInsetsCompat.CONSUMED
         }
         setSupportActionBar(findViewById<MaterialToolbar>(R.id.toolbar))
@@ -99,6 +104,7 @@ class MainActivity : AppCompatActivity() {
         hint = findViewById(R.id.hint)
         progress = findViewById(R.id.progress)
         modes = findViewById(R.id.modes)
+        content = findViewById(R.id.content)
 
         adapter = PageAdapter(engine, lifecycleScope, ::onPageTap)
         recycler.layoutManager = LinearLayoutManager(this)
@@ -107,9 +113,10 @@ class MainActivity : AppCompatActivity() {
         hscroll.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or_, _ -> if (r - l != or_ - ol) applyWidth() }
 
         findViewById<View>(R.id.open_button).setOnClickListener { openLauncher.launch(arrayOf("application/pdf")) }
-        modes.addOnButtonCheckedListener { _, id, checked ->
-            if (!checked) return@addOnButtonCheckedListener
-            mode = when (id) {
+        // After rotation the bar starts again on View, like the mode itself.
+        modes.isSaveEnabled = false
+        modes.setOnItemSelectedListener { item ->
+            mode = when (item.itemId) {
                 R.id.mode_edit -> Mode.EDIT
                 R.id.mode_add -> Mode.ADD
                 R.id.mode_sign -> Mode.SIGN
@@ -117,6 +124,11 @@ class MainActivity : AppCompatActivity() {
             }
             if (mode == Mode.SIGN) drawSignature() else signature = null
             updateHint()
+            true
+        }
+        modes.setOnItemReselectedListener { item ->
+            // Tapping Sign again redraws the signature.
+            if (item.itemId == R.id.mode_sign) drawSignature()
         }
 
         onBackPressedDispatcher.addCallback(this) {
@@ -228,6 +240,8 @@ class MainActivity : AppCompatActivity() {
         empty.visibility = View.GONE
         hscroll.visibility = View.VISIBLE
         supportActionBar?.title = Session.name.ifEmpty { getString(R.string.app_name) }
+        val n = engine.pageBounds.size
+        supportActionBar?.subtitle = resources.getQuantityString(R.plurals.pages, n, n)
         adapter.hits = emptyList()
         adapter.currentHit = -1
         adapter.reload(engine.pageBounds)
@@ -239,6 +253,7 @@ class MainActivity : AppCompatActivity() {
         empty.visibility = View.VISIBLE
         hscroll.visibility = View.GONE
         supportActionBar?.title = getString(R.string.app_name)
+        supportActionBar?.subtitle = null
         adapter.reload(emptyList())
         invalidateOptionsMenu()
     }
@@ -287,7 +302,7 @@ class MainActivity : AppCompatActivity() {
                 if (sig == null) drawSignature() else {
                     val strokes = sig.toPage(x, y, SIGNATURE_WIDTH_PT)
                     signature = null
-                    modes.check(R.id.mode_view)
+                    modes.selectedItemId = R.id.mode_view
                     runEdit(page) { engine.addSignature(page, strokes, floatArrayOf(0.08f, 0.12f, 0.47f), 1.4f) }
                 }
             }
@@ -341,12 +356,12 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.hint_sign)
             .setView(box)
             .setPositiveButton(R.string.ok) { _, _ ->
-                if (pad.strokes.isEmpty()) modes.check(R.id.mode_view) else signature = pad
+                if (pad.strokes.isEmpty()) modes.selectedItemId = R.id.mode_view else signature = pad
                 updateHint()
             }
             .setNeutralButton(R.string.clear, null)
-            .setNegativeButton(R.string.cancel) { _, _ -> modes.check(R.id.mode_view) }
-            .setOnCancelListener { modes.check(R.id.mode_view) }
+            .setNegativeButton(R.string.cancel) { _, _ -> modes.selectedItemId = R.id.mode_view }
+            .setOnCancelListener { modes.selectedItemId = R.id.mode_view }
             .show()
         dlg.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).setOnClickListener { pad.clear() }
     }
@@ -507,7 +522,15 @@ class MainActivity : AppCompatActivity() {
         menu.findItem(R.id.action_redo)?.apply { isVisible = open; isEnabled = canRedo; icon?.alpha = if (canRedo) 255 else 90 }
         modes.visibility = if (open) View.VISIBLE else View.GONE
         hint.visibility = if (open) View.VISIBLE else View.GONE
+        applyBottomInset()
         return super.onPrepareOptionsMenu(menu)
+    }
+
+    private fun applyBottomInset() {
+        if (!::modes.isInitialized) return
+        val barShown = modes.visibility == View.VISIBLE
+        modes.setPadding(0, 0, 0, if (barShown) bottomInset else 0)
+        content.setPadding(0, 0, 0, if (barShown) 0 else bottomInset)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

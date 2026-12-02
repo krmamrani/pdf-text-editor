@@ -4,6 +4,13 @@
     <string name="empty_title">Edit the text in your PDFs</string>
     <string name="empty_body">Open a PDF to change a line of text, add new text or sign it. Your file stays on this device and is never changed: edits are saved as a new copy.</string>
     <string name="open_pdf">Open PDF</string>
+    <string name="trust_offline">Works offline, no account</string>
+    <string name="trust_original">Your original file is never changed</string>
+    <string name="trust_private">No ads, no data collected</string>
+    <plurals name="pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
     <string name="mode_view">View</string>
     <string name="mode_edit">Edit</string>
     <string name="mode_add">Add text</string>

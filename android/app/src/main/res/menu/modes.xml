@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/mode_view"
+        android:icon="@drawable/ic_mode_view"
+        android:title="@string/mode_view" />
+    <item
+        android:id="@+id/mode_edit"
+        android:icon="@drawable/ic_mode_edit"
+        android:title="@string/mode_edit" />
+    <item
+        android:id="@+id/mode_add"
+        android:icon="@drawable/ic_mode_add"
+        android:title="@string/mode_add" />
+    <item
+        android:id="@+id/mode_sign"
+        android:icon="@drawable/ic_mode_sign"
+        android:title="@string/mode_sign" />
+</menu>

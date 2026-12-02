@@ -3,6 +3,17 @@
     <string name="empty_title">عدّل نصوص ملفات PDF</string>
     <string name="empty_body">افتح ملف PDF لتغيير سطر نصي أو إضافة نص جديد أو توقيعه. يبقى ملفك على هذا الجهاز ولا يتغيّر أبدًا: تُحفظ التعديلات في نسخة جديدة.</string>
     <string name="open_pdf">فتح ملف PDF</string>
+    <string name="trust_offline">يعمل دون إنترنت وبلا حساب</string>
+    <string name="trust_original">ملفك الأصلي لا يتغيّر أبدًا</string>
+    <string name="trust_private">بلا إعلانات ولا جمع للبيانات</string>
+    <plurals name="pages">
+        <item quantity="zero">%d صفحة</item>
+        <item quantity="one">صفحة واحدة</item>
+        <item quantity="two">صفحتان</item>
+        <item quantity="few">%d صفحات</item>
+        <item quantity="many">%d صفحة</item>
+        <item quantity="other">%d صفحة</item>
+    </plurals>
     <string name="mode_view">عرض</string>
     <string name="mode_edit">تعديل</string>
     <string name="mode_add">إضافة نص</string>

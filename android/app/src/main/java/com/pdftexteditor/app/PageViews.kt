@@ -114,8 +114,12 @@ class PageAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val v = PageView(parent.context)
+        val dp = parent.resources.displayMetrics.density
         v.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { setMargins(0, 8, 0, 8) }
+            .apply { setMargins(0, (8 * dp).toInt(), 0, (8 * dp).toInt()) }
+        // A soft shadow so white pages stand out from the light background.
+        v.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        v.elevation = 2 * dp
         v.onTap = onTap
         return Holder(v)
     }
