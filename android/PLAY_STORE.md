@@ -11,8 +11,9 @@ Everything in this folder builds. The steps below are the ones only you can do: 
 | The release build stops if the AGPL source link is missing | Large or unusual PDFs on low-memory phones; password-protected PDFs; search |
 | Native code is 16 KB page-aligned for 64-bit phones (a Play requirement) | Right-to-left Arabic lines edited on a device |
 | Redacting a line removes only that line's text and leaves your own existing redactions alone (checked on the same MuPDF engine on the PC) | Copying all text from an edited page: the changed line comes last in reading order |
+| The new design on the emulator, using a release build (R8 shrinking on, signed with a test key): start screen, the four mode tabs, light and dark theme, and the Arabic layout (mirrored right to left, Arabic labels and page counts) | The new design on small screens, tablets and large font sizes |
 
-Fixed after the emulator test: the "Add text" tab label was cut off, the text dialog lost its "Text" and "Size (pt)" labels once a field had a value, and the end of a signature stroke could be lost.
+Fixed after the emulator test: the "Add text" tab label was cut off, the text dialog lost its "Text" and "Size (pt)" labels once a field had a value, and the end of a signature stroke could be lost. Fixed during the redesign: after using a keyboard, Android's focus highlight greyed out every page.
 
 Before you publish, install the debug APK on a real phone (see "Try it on your phone" below) and try opening, editing, saving and sharing a few of your own PDFs.
 
@@ -50,7 +51,7 @@ It asks for the key password and writes `download\PDFTextEditor-1.0.0.aab`. That
 3. **Create the app.** Name: PDF Text Editor. Choose app (not game) and free or paid.
 4. **Play App Signing.** Accept it. Google keeps the final signing key, and your upload key only proves the upload came from you.
 5. **App content.**
-   - Privacy policy: publish `PRIVACY.md` as a web page (for example GitHub Pages or a Google Sites page) and paste the link.
+   - Privacy policy: the website's `privacy.html` has an Android section. Once the website is online, paste the link to that page (fill in its date, name and contact email first). Until then, `PRIVACY.md` can be published as a web page instead (for example GitHub Pages).
    - Data safety: the app collects no data and shares no data. It has no internet permission.
    - Ads: none.
    - Target audience: adults (18+), or 13+. Not directed at children.
@@ -58,7 +59,8 @@ It asks for the key password and writes `download\PDFTextEditor-1.0.0.aab`. That
 6. **Store listing.** Use the text below and the images in `android/store/`:
    - `icon-512.png` is the app icon (512 × 512).
    - `feature-graphic-1024x500.png` is the feature graphic.
-   - Screenshots: Google requires at least 2 phone screenshots. Take them on your phone after testing (Power + Volume down).
+   - `screenshots/` holds 5 phone screenshots (1080 × 2146) from the emulator: start screen, changing a line, drawing a signature, the signed letter, and dark mode. The letter in them is a made-up sample. You can replace them with shots from your own phone.
+   - `make_store_images.py` redraws the icon and feature graphic, and crops new 1080 × 2400 emulator captures to the size Play accepts: `python android\store\make_store_images.py <folder with the captures>`.
 7. **Upload** the `.aab` to the closed testing track, add testers, and after 14 days apply for production.
 
 ### Things that cannot change later
