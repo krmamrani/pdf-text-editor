@@ -187,7 +187,9 @@ class SignatureView @JvmOverloads constructor(context: Context, attrs: Attribute
         parent?.requestDisallowInterceptTouchEvent(true)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> strokes.add(arrayListOf(android.graphics.PointF(e.x, e.y)))
-            MotionEvent.ACTION_MOVE -> {
+            // ACTION_UP carries the last point of the stroke (and, on a busy phone, batched
+            // history); without it the end of a fast stroke is lost.
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
                 val s = strokes.lastOrNull() ?: return true
                 for (h in 0 until e.historySize) s.add(android.graphics.PointF(e.getHistoricalX(h), e.getHistoricalY(h)))
                 s.add(android.graphics.PointF(e.x, e.y))

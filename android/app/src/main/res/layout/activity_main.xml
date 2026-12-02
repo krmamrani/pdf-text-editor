@@ -30,6 +30,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:text="@string/mode_view" />
 
         <Button
@@ -38,6 +40,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:text="@string/mode_edit" />
 
         <Button
@@ -46,6 +50,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:text="@string/mode_add" />
 
         <Button
@@ -54,6 +60,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:text="@string/mode_sign" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
 

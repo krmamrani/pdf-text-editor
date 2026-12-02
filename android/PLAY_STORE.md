@@ -6,12 +6,15 @@ Everything in this folder builds. The steps below are the ones only you can do: 
 
 | Checked here | Not checked yet |
 |---|---|
-| Debug APK and release AAB build; Android lint passes | **The app has not run on a phone or emulator.** Opening, editing and saving have only been compiled, not tried. |
-| The release build stops if the AGPL source link is missing | Fonts on real phones: new text uses Android's own fonts (Roboto, Noto Naskh Arabic). Their embedding in saved PDFs is untested on a device. |
-| Native code is 16 KB page-aligned for 64-bit phones (a Play requirement) | Large or unusual PDFs on low-memory phones |
-| Redacting a line removes only that line's text and leaves your own existing redactions alone (checked on the same MuPDF engine on the PC) | Right-to-left Arabic lines edited on a device |
+| Debug APK and release AAB build; Android lint passes | **No real phone yet.** Everything in the next row was tried on an emulator only. |
+| On an Android 14 emulator (Pixel 6 screen, x86_64), with a 2-page English letter: open through the system file picker, change a line, add text, draw and place a signature, undo, save a copy to Downloads, open the share sheet. The saved copy has the new line as real text in embedded Roboto, the old line removed, the signature as vector lines, and the original file unchanged. | Fonts on other phones: new text uses the phone's own fonts (Roboto, Noto Naskh Arabic). Only Roboto on the emulator was checked. |
+| The release build stops if the AGPL source link is missing | Large or unusual PDFs on low-memory phones; password-protected PDFs; search |
+| Native code is 16 KB page-aligned for 64-bit phones (a Play requirement) | Right-to-left Arabic lines edited on a device |
+| Redacting a line removes only that line's text and leaves your own existing redactions alone (checked on the same MuPDF engine on the PC) | Copying all text from an edited page: the changed line comes last in reading order |
 
-Before you publish, install the debug APK on a phone (see "Try it on your phone" below) and try opening, editing, saving and sharing a few PDFs.
+Fixed after the emulator test: the "Add text" tab label was cut off, the text dialog lost its "Text" and "Size (pt)" labels once a field had a value, and the end of a signature stroke could be lost.
+
+Before you publish, install the debug APK on a real phone (see "Try it on your phone" below) and try opening, editing, saving and sharing a few of your own PDFs.
 
 ## 1. Publish the source code (required by the AGPL)
 
