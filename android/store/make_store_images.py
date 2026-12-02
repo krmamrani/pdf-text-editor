@@ -4,9 +4,9 @@
     python make_store_images.py SHOTS_FOLDER    # also crop phone screenshots
 
 The icon copies res/drawable/ic_launcher_foreground.xml (same shapes, same
-colours). Screenshots are 1080 x 2400 captures from the emulator; Play allows
-a long side of at most twice the short side, so the status bar and the
-navigation bar are cut off.
+colours). Screenshots are 1080 x 2400 captures from the emulator. The status
+bar and the navigation bar are cut off, and the rest is fitted into 1080 x 1920
+(Play accepts only 16:9 or 9:16 phone screenshots).
 
 Needs Pillow. Uses a font that ships with the system (Segoe UI on Windows,
 DejaVu Sans elsewhere); no font is bundled.
@@ -42,6 +42,7 @@ SHOTS = [  # (file from the emulator, name in store/screenshots)
     ("store-6-dark.png", "5-dark.png"),
 ]
 STATUS_BAR, NAV_BAR = 128, 2274  # rows kept: STATUS_BAR .. NAV_BAR
+SHOT_SIZE = (1080, 1920)  # Play: phone screenshots must be 16:9 or 9:16
 
 
 def font(size, bold=False):
@@ -130,7 +131,14 @@ def screenshots(src):
         if im.size != (1080, 2400):
             raise SystemExit("%s is %dx%d, expected 1080x2400" % ((name,) + im.size))
         im = im.crop((0, STATUS_BAR, 1080, NAV_BAR))
-        assert max(im.size) <= 2 * min(im.size)
+        # Play wants exactly 9:16. Keep the whole screen: scale it to 1920 high
+        # and fill the side margins with the colour of the screen's own edge.
+        h = SHOT_SIZE[1]
+        w = round(im.width * h / im.height)
+        edge = im.crop((0, 0, 1, im.height)).resize((1, 1), Image.BOX).getpixel((0, 0))
+        canvas = Image.new("RGB", SHOT_SIZE, edge)
+        canvas.paste(im.resize((w, h), Image.LANCZOS), ((SHOT_SIZE[0] - w) // 2, 0))
+        im = canvas
         im.save(os.path.join(out, dest), optimize=True)
         print("screenshots/%s %dx%d" % ((dest,) + im.size))
 

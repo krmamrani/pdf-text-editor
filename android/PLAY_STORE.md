@@ -59,7 +59,7 @@ It asks for the key password and writes `download\PDFTextEditor-1.0.0.aab`. That
 6. **Store listing.** Use the text below and the images in `android/store/`:
    - `icon-512.png` is the app icon (512 × 512).
    - `feature-graphic-1024x500.png` is the feature graphic.
-   - `screenshots/` holds 5 phone screenshots (1080 × 2146) from the emulator: start screen, changing a line, drawing a signature, the signed letter, and dark mode. The letter in them is a made-up sample. You can replace them with shots from your own phone.
+   - `screenshots/` holds 5 phone screenshots (1080 × 1920, the 9:16 shape Play requires) from the emulator: start screen, changing a line, drawing a signature, the signed letter, and dark mode. The letter in them is a made-up sample. You can replace them with shots from your own phone.
    - `make_store_images.py` redraws the icon and feature graphic, and crops new 1080 × 2400 emulator captures to the size Play accepts: `python android\store\make_store_images.py <folder with the captures>`.
 7. **Upload** the `.aab` to the closed testing track, add testers, and after 14 days apply for production.
 
