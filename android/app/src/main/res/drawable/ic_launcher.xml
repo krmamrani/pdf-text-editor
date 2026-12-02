@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7.x (no adaptive icons): a round gradient badge. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape android:shape="oval"><solid android:color="@color/launcher_background" /></shape>
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:startColor="#6366F1" android:endColor="#3730A3" />
+        </shape>
     </item>
     <item android:drawable="@drawable/ic_launcher_foreground" />
 </layer-list>

@@ -11,6 +11,7 @@ navigation bar are cut off.
 Needs Pillow. Uses a font that ships with the system (Segoe UI on Windows,
 DejaVu Sans elsewhere); no font is bundled.
 """
+import math
 import os
 import sys
 
@@ -18,10 +19,19 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INDIGO = (0x43, 0x38, 0xCA)
-INDIGO_DARK = (0x31, 0x2E, 0x81)
-FOLD = (0xD4, 0xD0, 0xFA)
-LINE = (0xA3, 0xA6, 0xC4)
+GRAD_START = (0x63, 0x66, 0xF1)  # ic_launcher_background.xml, top left
+GRAD_END = (0x37, 0x30, 0xA3)  # bottom right
+FOLD = (0xC7, 0xD2, 0xFE)
+LINE = (0xB4, 0xB8, 0xD6)
 WHITE = (255, 255, 255)
+SHADOW = (0, 0, 0, 0x33)
+PENCIL = {  # colour: polygon, in viewport units
+    (0xFD, 0xE6, 0x8A): [(52, 58), (60.13, 59.77), (53.77, 66.13)],  # wood
+    (0x1E, 0x1B, 0x4B): [(52, 58), (54.91, 58.63), (52.63, 60.91)],  # lead
+    (0xF5, 0x9E, 0x0B): [(60.13, 59.77), (73.56, 73.2), (70.38, 76.38), (56.95, 62.95)],
+    (0xD9, 0x77, 0x06): [(56.95, 62.95), (70.38, 76.38), (67.2, 79.56), (53.77, 66.13)],
+    (0xFB, 0x71, 0x85): [(73.56, 73.2), (76.39, 76.03), (70.03, 82.39), (67.2, 79.56)],  # eraser
+}
 SS = 4  # supersampling for smooth edges
 
 SHOTS = [  # (file from the emulator, name in store/screenshots)
@@ -46,48 +56,65 @@ def font(size, bold=False):
     raise SystemExit("No system font found (looked for %s)" % ", ".join(names))
 
 
-def draw_document(d, ox, oy, s):
-    """The launcher glyph; (ox, oy) is the viewport origin, s the scale."""
-    def r(x0, y0, x1, y1, fill, radius=0):
-        box = [ox + x0 * s, oy + y0 * s, ox + x1 * s, oy + y1 * s]
-        if radius:
-            d.rounded_rectangle(box, radius * s, fill=fill)
-        else:
-            d.rectangle(box, fill=fill)
+def gradient(w, h, x_of, y_of, span):
+    """Diagonal gradient; x_of/y_of map pixels to the unit used by span."""
+    sw, sh = max(2, w // 16), max(2, h // 16)  # small, then scaled up smoothly
+    g = Image.new("RGB", (sw, sh))
+    px = g.load()
+    for j in range(sh):
+        for i in range(sw):
+            t = min(1, max(0, (x_of(i * w / sw) + y_of(j * h / sh)) / span))
+            px[i, j] = tuple(int(GRAD_START[k] + (GRAD_END[k] - GRAD_START[k]) * t) for k in range(3))
+    return g.resize((w, h), Image.BICUBIC)
 
-    # Page with a cut corner (M36,28 h28 l10,10 v42 ... rounded 2).
-    r(34, 28, 74, 82, WHITE, 2)
-    d.polygon([(ox + 64 * s, oy + 27 * s), (ox + 75 * s, oy + 27 * s), (ox + 75 * s, oy + 38 * s)], fill=INDIGO)
-    d.polygon([(ox + 64 * s, oy + 28 * s), (ox + 74 * s, oy + 38 * s), (ox + 64 * s, oy + 38 * s)], fill=FOLD)
-    for y in (44, 52):
-        r(41, y, 67, y + 3, LINE)
-    r(41, 68, 61, 71, LINE)
-    r(40, 59, 62, 65, INDIGO)  # the line being changed
-    r(64, 57, 66.5, 67, INDIGO)  # the text cursor
+
+def page_outline(dx=0, dy=0):
+    """M33,24 h27 l10,10 v43 a3,3 ... (ic_launcher_foreground.xml), as points."""
+    def arc(cx, cy, a0, a1):
+        return [(cx + dx + 3 * math.cos(math.radians(a)), cy + dy + 3 * math.sin(math.radians(a)))
+                for a in range(a0, a1 + 1, 10)]
+    return ([(33 + dx, 24 + dy), (60 + dx, 24 + dy), (70 + dx, 34 + dy)]
+            + arc(67, 77, 0, 90) + arc(33, 77, 90, 180) + arc(33, 27, 180, 270))
+
+
+def draw_document(img, ox, oy, s):
+    """The launcher glyph on img; (ox, oy) is the viewport origin, s the scale."""
+    def pt(points):
+        return [(ox + x * s, oy + y * s) for x, y in points]
+
+    def r(x0, y0, x1, y1, fill):
+        d.rectangle(pt([(x0, y0), (x1, y1)]), fill=fill)
+
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).polygon(pt(page_outline(1, 2)), fill=SHADOW)
+    img.paste(Image.alpha_composite(img.convert("RGBA"), shadow).convert("RGB"))
+    d = ImageDraw.Draw(img)
+    d.polygon(pt(page_outline()), fill=WHITE)
+    d.polygon(pt([(60, 24), (70, 34), (63, 34)] + [(60, 31)]), fill=FOLD)
+    for y in (42, 49):
+        r(36, y, 62, y + 3, LINE)
+    r(36, 66, 52, 69, LINE)
+    r(36, 56, 51, 61, INDIGO)  # the line being changed
+    for colour, poly in PENCIL.items():
+        d.polygon(pt(poly), fill=colour)
 
 
 def icon(path):
     n = 512 * SS
-    img = Image.new("RGB", (n, n), INDIGO)
-    d = ImageDraw.Draw(img)
     # Show the middle 84 of the 108 viewport: the page fills the icon like the
     # launcher icon does, with room left for Play's rounded corners.
     s = n / 84
-    draw_document(d, -12 * s, -12 * s, s)
+    img = gradient(n, n, lambda x: x / s + 12, lambda y: y / s + 12, 216)
+    draw_document(img, -12 * s, -12 * s, s)
     img.resize((512, 512), Image.LANCZOS).save(path, optimize=True)
 
 
 def feature(path):
     w, h = 1024 * SS, 500 * SS
-    img = Image.new("RGB", (w, h), INDIGO)
-    d = ImageDraw.Draw(img)
-    # A soft darker band on the right for depth.
-    for i in range(w // 2):
-        t = i / (w // 2)
-        c = tuple(int(INDIGO[k] + (INDIGO_DARK[k] - INDIGO[k]) * t) for k in range(3))
-        d.line([(w // 2 + i, 0), (w // 2 + i, h)], fill=c)
+    img = gradient(w, h, lambda x: x, lambda y: y, w + h)
     s = 4.4 * SS
-    draw_document(d, 80 * SS - 34 * s, h / 2 - 55 * s, s)
+    draw_document(img, 80 * SS - 30 * s, h / 2 - 53 * s, s)
+    d = ImageDraw.Draw(img)
     x = 440 * SS
     d.text((x, 168 * SS), "PDF Text Editor", font=font(64 * SS, True), fill=WHITE)
     d.text((x, 262 * SS), "Change the text in your PDFs.", font=font(32 * SS), fill=WHITE)

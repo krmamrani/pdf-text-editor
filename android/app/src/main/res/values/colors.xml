@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Indigo, the same accent as the website. values-night/colors.xml has the dark set. -->
 <resources>
-    <color name="launcher_background">#4338CA</color>
     <color name="brand">#4338CA</color>
 
     <color name="primary">#4338CA</color>
