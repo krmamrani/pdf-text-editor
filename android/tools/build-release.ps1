@@ -4,6 +4,13 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $tools = Join-Path $env:LOCALAPPDATA "PTE-Android"
+if (-not (Test-Path $tools)) {
+    # Tools installed from inside a packaged (MSIX) app land in that app's redirected AppData.
+    $redirected = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages") -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName "LocalCache\Local\PTE-Android" } |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($redirected) { $tools = $redirected } else { throw "No JDK/SDK found in $tools" }
+}
 $env:JAVA_HOME = Join-Path $tools "jdk-17.0.21+9"
 $env:ANDROID_HOME = Join-Path $tools "sdk"
 
@@ -12,8 +19,10 @@ if (-not (Test-Path (Join-Path $root "keystore.properties"))) {
 }
 
 # The password is asked here and passed to Gradle only through this process's environment.
-$secure = Read-Host "Upload key password" -AsSecureString
-$plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+# A Windows dialog, not Read-Host: some embedded terminals don't pass hidden console input through.
+$cred = Get-Credential -UserName "upload" -Message "PDF Text Editor: upload key password"
+if (-not $cred) { throw "No password given" }
+$plain = $cred.GetNetworkCredential().Password
 $env:PTE_STORE_PASSWORD = $plain
 $env:PTE_KEY_PASSWORD = $plain
 try {
