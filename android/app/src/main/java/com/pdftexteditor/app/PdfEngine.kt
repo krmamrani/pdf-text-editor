@@ -453,7 +453,10 @@ class PdfEngine(private val workDir: File) {
     }
 
     companion object {
-        /** Marks annotations this app made; only these are drawn into the page on save. */
+        /**
+         * Marks annotations this app made; only these are drawn into the page on save.
+         * Keep this value after the rename to Redoca: files saved by earlier versions carry it.
+         */
         const val MARK = "PDF Text Editor"
     }
 }

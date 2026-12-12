@@ -1,4 +1,4 @@
-"""Make the Google Play images for PDF Text Editor.
+"""Make the Google Play images for Redoca: PDF Text Editor.
 
     python make_store_images.py                 # icon and feature graphic
     python make_store_images.py SHOTS_FOLDER    # also crop phone screenshots
@@ -117,8 +117,8 @@ def feature(path):
     draw_document(img, 80 * SS - 30 * s, h / 2 - 53 * s, s)
     d = ImageDraw.Draw(img)
     x = 440 * SS
-    d.text((x, 168 * SS), "PDF Text Editor", font=font(64 * SS, True), fill=WHITE)
-    d.text((x, 262 * SS), "Change the text in your PDFs.", font=font(32 * SS), fill=WHITE)
+    d.text((x, 168 * SS), "Redoca", font=font(64 * SS, True), fill=WHITE)
+    d.text((x, 262 * SS), "PDF Text Editor", font=font(32 * SS), fill=WHITE)
     d.text((x, 306 * SS), "Offline. Your original stays unchanged.", font=font(26 * SS), fill=FOLD)
     img.resize((1024, 500), Image.LANCZOS).save(path, optimize=True)
 

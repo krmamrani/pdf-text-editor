@@ -20,7 +20,7 @@ if (-not (Test-Path (Join-Path $root "keystore.properties"))) {
 
 # The password is asked here and passed to Gradle only through this process's environment.
 # A Windows dialog, not Read-Host: some embedded terminals don't pass hidden console input through.
-$cred = Get-Credential -UserName "upload" -Message "PDF Text Editor: upload key password"
+$cred = Get-Credential -UserName "upload" -Message "Redoca: upload key password"
 if (-not $cred) { throw "No password given" }
 $plain = $cred.GetNetworkCredential().Password
 $env:PTE_STORE_PASSWORD = $plain
@@ -40,7 +40,7 @@ $aab = Join-Path $root "app\build\outputs\bundle\release\app-release.aab"
 $version = (Select-String -Path (Join-Path $root "app\build.gradle.kts") -Pattern 'versionName = "(.+)"').Matches[0].Groups[1].Value
 $outDir = Join-Path (Split-Path -Parent $root) "download"
 New-Item -ItemType Directory -Force $outDir | Out-Null
-$out = Join-Path $outDir "PDFTextEditor-$version.aab"
+$out = Join-Path $outDir "Redoca-$version.aab"
 Copy-Item $aab $out -Force
 $jar = Join-Path $env:JAVA_HOME "bin\jarsigner.exe"
 & $jar -verify $out | Select-Object -Last 1

@@ -1,4 +1,6 @@
-# Putting PDF Text Editor on Google Play
+# Putting Redoca: PDF Text Editor on Google Play
+
+The app was renamed from "PDF Text Editor" to "Redoca" on 12 December 2026 (version 1.0.1, version code 2). The package name `com.pdftexteditor.app` stays the same.
 
 Everything in this folder builds. The steps below are the ones only you can do: they need your Google account, your money, or your signature.
 
@@ -42,13 +44,13 @@ keytool asks for a password and your name. The key is saved as `PDFTextEditor-up
 powershell -ExecutionPolicy Bypass -File android\tools\build-release.ps1
 ```
 
-It asks for the key password and writes `download\PDFTextEditor-1.0.0.aab`. That is the file you upload.
+It asks for the key password and writes `download\Redoca-<version>.aab`. That is the file you upload.
 
 ## 4. Play Console
 
 1. **Developer account.** Sign up at play.google.com/console. There is a one-time US$25 fee, and Google verifies your identity.
 2. **Testing before production (new personal accounts).** Google requires a closed test with at least 12 testers who stay opted in for 14 days in a row before you can apply for production access. Plan for this. Friends, family or colleagues with Android phones can be testers.
-3. **Create the app.** Name: PDF Text Editor. Choose app (not game) and free or paid.
+3. **Create the app.** Name: Redoca: PDF Text Editor. Choose app (not game) and free or paid.
 4. **Play App Signing.** Accept it. Google keeps the final signing key, and your upload key only proves the upload came from you.
 5. **App content.**
    - Privacy policy: the website's `privacy.html` has an Android section. Once the website is online, paste the link to that page (fill in its date, name and contact email first). Until then, `PRIVACY.md` can be published as a web page instead (for example GitHub Pages).
@@ -70,12 +72,15 @@ It asks for the key password and writes `download\PDFTextEditor-1.0.0.aab`. That
 
 ## Store listing text
 
+**App name (max 30 characters)**
+EN and AR: Redoca: PDF Text Editor
+
 **Short description (max 80 characters)**
 EN: Change text in PDFs, add text and sign. Your files stay on your phone.
 AR: غيّر نصوص ملفات PDF وأضف نصًا ووقّع. ملفاتك تبقى على هاتفك.
 
 **Full description (EN)**
-PDF Text Editor lets you change the text that is already in a PDF.
+Redoca lets you change the text that is already in a PDF.
 
 - Tap a line to change its words or its size. The new text uses a matching style (serif, sans-serif or monospace; bold or italic).
 - Add new text anywhere on a page.
@@ -90,7 +95,7 @@ Your original file is never changed: edits are saved as a new copy, or shared di
 Built with MuPDF. The source code is available under the GNU AGPL v3.
 
 **Full description (AR)**
-يتيح لك PDF Text Editor تغيير النص الموجود أصلًا في ملف PDF.
+يتيح لك Redoca تغيير النص الموجود أصلًا في ملف PDF.
 
 - اضغط على سطر لتغيير كلماته أو حجمه. يُكتب النص الجديد بنمط مشابه (بخط مذيّل أو غير مذيّل أو أحادي المسافة، عريض أو مائل).
 - أضف نصًا جديدًا في أي مكان من الصفحة.

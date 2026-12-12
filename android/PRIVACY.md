@@ -1,8 +1,8 @@
-# PDF Text Editor for Android: Privacy Policy
+# Redoca (formerly PDF Text Editor) for Android: Privacy Policy
 
 _Last updated: 13 November 2026. Fill in the contact line before publishing._
 
-PDF Text Editor edits PDF files on your device.
+Redoca: PDF Text Editor (formerly called PDF Text Editor) edits PDF files on your device.
 
 - **No data is collected.** The app has no account, no analytics, no advertising and no crash reporting.
 - **No internet access.** The app does not request the Internet permission, so it cannot send anything off your device.

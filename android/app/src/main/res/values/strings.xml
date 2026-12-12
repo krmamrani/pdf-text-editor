@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">PDF Text Editor</string>
+    <string name="app_name" translatable="false">Redoca</string>
     <string name="empty_title">Edit the text in your PDFs</string>
     <string name="empty_body">Open a PDF to change a line of text, add new text or sign it. Your file stays on this device and is never changed: edits are saved as a new copy.</string>
     <string name="open_pdf">Open PDF</string>
